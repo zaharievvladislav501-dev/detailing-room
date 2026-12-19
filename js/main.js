@@ -414,14 +414,31 @@ function initStory(hero, show, heroSection) {
   };
 
   // Scroll sets the target; a short tween eases the camera onto it.
-  const follow = () => gsap.to(s, { t: tFromY(window.scrollY), duration: isMobile ? 0.45 : 0.7, ease: 'power3.out', overwrite: 'auto', onUpdate: paint });
+  // Phones: momentum scrolling throws the page far and fast, and a camera tied to
+  // every pixel jumps between moments. There the story moves in chapters: the
+  // scroll position only picks the nearest moment, and the camera glides to it.
+  const touch = isMobile || window.matchMedia('(pointer: coarse)').matches;
+  const CH = [T0, ...STOPS];
+  let chapter = -1;
+  const follow = () => {
+    const raw = tFromY(window.scrollY);
+    if (!touch) { gsap.to(s, { t: raw, duration: 0.7, ease: 'power3.out', overwrite: 'auto', onUpdate: paint }); return; }
+    let i = 0;
+    CH.forEach((c, k) => { if (Math.abs(raw - c) < Math.abs(raw - CH[i])) i = k; });
+    if (i === 0 && raw > T0 + 0.8) i = 1; // leave the hero as soon as its copy has gone
+    if (i === chapter) return;
+    const first = chapter === -1;
+    chapter = i;
+    if (first) { s.t = CH[i]; paint(); return; }
+    const dist = Math.abs(CH[i] - s.t);
+    gsap.to(s, { t: CH[i], duration: Math.min(2, 0.6 + dist * 0.12), ease: 'power2.inOut', overwrite: 'auto', onUpdate: paint });
+  };
   ScrollTrigger.create({
     trigger: show, start: 'top top', end: 'bottom bottom', onUpdate: follow, onRefresh: follow,
     // past the story the call bar comes back, whatever the last camera moment was
     onToggle: (self) => { inStory = self.isActive; document.body.classList.toggle('cta-on', ctaOn && inStory); },
   });
-  s.t = tFromY(window.scrollY);
-  paint();
+  if (touch) follow(); else { s.t = tFromY(window.scrollY); paint(); }
 
   railBtns.forEach((b, i) => b.addEventListener('click', () => {
     gsap.to(window, { scrollTo: { y: yFromT(STOPS[i]), autoKill: true }, duration: 1.4, ease: 'power2.inOut' });
