@@ -1,0 +1,798 @@
+import { SITE } from './config.js';
+
+const gsap = window.gsap;
+const ScrollTrigger = window.ScrollTrigger;
+gsap.registerPlugin(ScrollTrigger, window.ScrollToPlugin);
+
+document.documentElement.classList.add('js');
+const params = new URLSearchParams(location.search);
+if (params.has('nolag')) gsap.ticker.lagSmoothing(0); // QA: keep wall-clock timing on slow renderers
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('final');
+const isMobile = window.matchMedia('(max-width: 760px)').matches;
+// Mobile URL bar show/hide must not re-measure every trigger mid-scroll.
+ScrollTrigger.config({ ignoreMobileResize: true });
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+/* Scroll lock for the intro: the page holds still until the car has been shown.
+   iOS ignores overflow:hidden on body, so touch and wheel are stopped too. */
+let introSkip = null;
+const scrollLock = (() => {
+  let on = false;
+  const stop = (e) => { if (e.touches && e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); };
+  const keys = (e) => {
+    if (e.target.closest && e.target.closest('button, a, input, select, textarea, [contenteditable]')) return;
+    if ([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) e.preventDefault();
+  };
+  return (v) => {
+    if (v === on) return;
+    on = v;
+    document.documentElement.classList.toggle('is-locked', v);
+    const m = v ? 'addEventListener' : 'removeEventListener';
+    window[m]('wheel', stop, { passive: false });
+    window[m]('touchmove', stop, { passive: false });
+    window[m]('keydown', keys);
+  };
+})();
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+applyConfig();
+initNav();
+initMenu();
+initHero();
+initSweeps();
+initReveals();
+initServices();
+initBeforeAfter();
+initProcess();
+initNavActive();
+initAbout();
+initForm();
+initCallbar();
+initMap();
+
+/* ───────── Config → DOM ───────── */
+function applyConfig() {
+  const setText = (el, text) => {
+    const span = el.querySelector('span') || el;
+    if (/\d|@/.test(span.textContent)) span.textContent = text;
+  };
+  $$('[data-site="phonePrimary"]').forEach((el) => { el.href = `tel:${SITE.phonePrimary.tel}`; setText(el, SITE.phonePrimary.display); });
+  $$('[data-site="phoneSecondary"]').forEach((el) => {
+    if (!SITE.phoneSecondary) { el.remove(); return; }
+    el.href = `tel:${SITE.phoneSecondary.tel}`; setText(el, SITE.phoneSecondary.display);
+  });
+  $$('[data-site="email"]').forEach((el) => { el.href = `mailto:${SITE.email}`; setText(el, SITE.email); });
+  $$('[data-site="facebook"]').forEach((el) => { el.href = SITE.facebook; });
+  const a = SITE.address;
+  $$('[data-site="address"]').forEach((el) => {
+    el.textContent = `${a.street}, ${a.district}, ${a.postalCode ? a.postalCode + ' ' : ''}${a.city}`;
+  });
+  $$('[data-site="directions"]').forEach((el) => {
+    el.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapsQuery)}`;
+  });
+  if (SITE.hours) {
+    const row = $('[data-site-row="hours"]');
+    row.hidden = false;
+    $('[data-site="hours"]').textContent = SITE.hours;
+  }
+  $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+}
+
+/* ───────── Smooth anchor scrolling + nav state ───────── */
+function scrollToHash(hash) {
+  if (introSkip) introSkip();
+  const target = hash === '#top' ? 0 : $(hash);
+  if (target === null) return;
+  const navH = $('[data-nav]').offsetHeight;
+  gsap.to(window, {
+    scrollTo: { y: target, offsetY: hash === '#top' ? 0 : navH - 1, autoKill: true },
+    duration: reduced ? 0 : 1.15,
+    ease: 'power3.inOut',
+  });
+  history.replaceState(null, '', hash === '#top' ? location.pathname : hash);
+  // move focus for keyboard and screen reader users
+  if (hash !== '#top') {
+    const h = target.querySelector('h2, h1');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  }
+}
+
+function initNav() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const hash = a.getAttribute('href');
+    if (hash.length < 2) return;
+    e.preventDefault();
+    if (a.dataset.service) preselectService(a.dataset.service);
+    closeMenu(false);
+    scrollToHash(hash);
+  });
+
+  // solid as soon as the page moves, and still solid at the very bottom
+  const nav = $('[data-nav]');
+  const solid = () => nav.classList.toggle('is-solid', window.scrollY > 24);
+  window.addEventListener('scroll', solid, { passive: true });
+  solid();
+}
+
+/* Active section in the nav. Created after the process pin exists, so the
+   positions below it include the pin's scroll distance. */
+function initNavActive() {
+  const links = $$('.nav__links a');
+  links.forEach((link) => {
+    const sec = $(link.getAttribute('href'));
+    if (!sec) return;
+    ScrollTrigger.create({
+      trigger: sec, start: 'top 45%', end: 'bottom 45%',
+      onToggle: (self) => link.classList.toggle('is-active', self.isActive),
+    });
+  });
+}
+
+/* ───────── Full-screen menu ───────── */
+let lastFocus = null;
+function initMenu() {
+  const menu = $('#menu');
+  const open = $('[data-menu-open]');
+  open.addEventListener('click', () => {
+    lastFocus = document.activeElement;
+    menu.hidden = false;
+    open.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+    if (!reduced) {
+      gsap.fromTo(menu, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.7, ease: 'expo.out' });
+      gsap.fromTo($$('.menu__links a', menu), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.05, ease: 'expo.out', delay: 0.15 });
+    }
+    $('[data-menu-close]').focus();
+  });
+  $('[data-menu-close]').addEventListener('click', () => closeMenu(true));
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu(true);
+    if (e.key !== 'Tab') return;
+    const f = $$('a, button', menu);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+}
+function closeMenu(restoreFocus) {
+  const menu = $('#menu');
+  if (menu.hidden) return;
+  menu.hidden = true;
+  $('[data-menu-open]').setAttribute('aria-expanded', 'false');
+  document.body.style.overflow = '';
+  if (restoreFocus && lastFocus) lastFocus.focus();
+}
+
+/* ───────── Hero: the reveal ───────── */
+function splitLetters(el) {
+  [...el.children].forEach((line) => {
+    const text = line.textContent;
+    line.textContent = '';
+    [...text].forEach((ch) => {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.style.display = 'inline-block';
+      s.textContent = ch;
+      line.appendChild(s);
+    });
+  });
+}
+
+async function initHero() {
+  const section = $('.hero');
+  const show = $('[data-show]');
+  const canvas = $('.hero__canvas', show);
+  // the wordmark is drawn twice: DETAILING behind the car, ROOM in front of it
+  const word = $$('.hero__word', show);
+  const copyItems = [...$('.hero__lead', section).children, ...$$('.hero__cta .btn', section)];
+  const bar = $('.hero__loader-bar i', show);
+  word.forEach(splitLetters);
+  // The offer reads from the first moment, while the car still loads behind it.
+  // Its fade-in is a CSS animation (see .hero__lead in style.css): it runs on the
+  // compositor, so it stays smooth while the car is parsed on the main thread.
+
+  let hero;
+  const endIntro = () => { introSkip = null; document.body.classList.remove('is-intro'); scrollLock(false); };
+  const showText = (instant) => {
+    gsap.set(word, { opacity: 1 });
+    if (instant) { gsap.set([...word.flatMap((w) => $$('.ch', w)), ...copyItems], { opacity: 1, y: 0, filter: 'none' }); return gsap.timeline(); }
+    return gsap.timeline()
+      .fromTo(word.flatMap((w) => $$('.ch', w)), { yPercent: 60, opacity: 0, filter: 'blur(12px)' },
+        { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 1.3, ease: 'expo.out', stagger: { each: 0.035, from: 'center' } });
+  };
+
+  const fail = () => {
+    document.documentElement.classList.add('no-webgl');
+    document.documentElement.classList.remove('has-story');
+    show.classList.add('is-loaded');
+    showText(true);
+    endIntro();
+  };
+
+  if (!webglOK()) { fail(); return; }
+  // The scroll story needs motion; with reduced motion the stages stay plain text.
+  if (!reduced) document.documentElement.classList.add('has-story');
+
+  // Hold the page at the top while the car loads and the intro plays.
+  // "Пропусни" (and any menu link) releases it at once.
+  let skipped = false;
+  let seen = false;
+  try { seen = sessionStorage.getItem('dr-intro') === '1'; sessionStorage.setItem('dr-intro', '1'); } catch { /* storage blocked: treat as first visit */ }
+  // The page never waits for the intro: scrolling skips it, from the first moment.
+  if (!seen && window.scrollY < window.innerHeight * 0.5) window.scrollTo(0, 0);
+  introSkip = () => { skipped = true; show.classList.add('is-loaded'); showText(true); endIntro(); };
+  $('[data-skip]').addEventListener('click', () => introSkip && introSkip());
+  // In a hurry: a visitor who scrolls while the car is still loading or the intro
+  // is still playing skips both and lands on the services, not in the scroll story.
+  // Once the intro is over, scrolling drives the story as usual.
+  const fromTop = window.scrollY < 30;
+  const earlyScroll = () => {
+    if (window.scrollY <= 30) return;
+    window.removeEventListener('scroll', earlyScroll);
+    if (!introSkip) return; // the intro is already over (or a menu link took over)
+    introSkip();
+    if (fromTop && !reduced) jumpTo('#uslugi');
+  };
+  window.addEventListener('scroll', earlyScroll, { passive: true });
+
+  try {
+    const { createHero } = await import('./hero.js');
+    hero = createHero(canvas, { modelUrl: SITE.carModel, lowPower: isMobile, onDemand: isMobile });
+    await hero.load((p) => { bar.style.transform = `scaleX(${p})`; });
+  } catch (err) {
+    console.error(err);
+    fail();
+    return;
+  }
+  // One quiet frame between the loader fading out and the first spot.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  show.classList.add('is-loaded');
+  if (params.has('debug')) window.__hero = hero; // QA: inspect any story moment
+
+  const s = hero.state;
+  const portrait = window.innerWidth / window.innerHeight < 0.8;
+  const FINAL = portrait
+    ? { angle: Math.PI * 3 + 0.2, radius: 8.1, height: 1.3, ty: 0.15 - Math.min(1, Math.max(0, (820 - window.innerHeight) / 160)) * 0.5, tz: 0.4, tx: -0.25, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 }
+    : { angle: Math.PI * 3 + 0.55, radius: 6.6, height: 1.15, ty: 1.0, tz: 0.15, tx: 0.45, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 };
+
+  // Render only while the car is on screen.
+  new IntersectionObserver(([e]) => (e.isIntersecting ? hero.start() : hero.stop())).observe(show);
+
+  if (!reduced) initStory(hero, show, section);
+  gsap.to('.hero__copy', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: section, start: '8% top', end: '45% top', scrub: true } });
+
+  // Pointer parallax after the intro
+  if (!isMobile && !reduced) {
+    window.addEventListener('pointermove', (e) => {
+      gsap.to(s, { px: (e.clientX / window.innerWidth - 0.5) * 2, py: (e.clientY / window.innerHeight - 0.5) * 2, duration: 1.6, ease: 'power3.out', overwrite: 'auto' });
+    }, { passive: true });
+  }
+
+  const prepare = () => { if (!reduced) hero.prepareStory(); };
+  if (reduced || skipped || window.scrollY > window.innerHeight * 0.5) {
+    Object.assign(s, FINAL);
+    hero.invalidate();
+    showText(true);
+    endIntro();
+    prepare();
+    return;
+  }
+
+  /* The intro: lights on one by one, camera circles from ~10 m and pushes in to the front. */
+  const flick = (tl, key, at) => {
+    tl.to(s, { keyframes: [
+      { [key]: 0.9, duration: 0.05 }, { [key]: 0.1, duration: 0.07 },
+      { [key]: 0.7, duration: 0.05 }, { [key]: 0.25, duration: 0.09 },
+      { [key]: 1, duration: 0.25, ease: 'power2.out' },
+    ] }, at);
+  };
+
+  const tl = gsap.timeline({ delay: 0.25, onComplete: () => { endIntro(); prepare(); } });
+  flick(tl, 's0', 0.35);
+  flick(tl, 's1', 0.85);
+  flick(tl, 's2', 1.3);
+  tl.to(s, { env: 1, duration: 2.2, ease: 'power2.inOut' }, 1.3)
+    .to(s, { rim: 1, duration: 1.6, ease: 'power2.out' }, 2.0)
+    // orbit: side → rear → other side → front, closing in
+    .to(s, { angle: FINAL.angle, duration: 6.4, ease: 'power3.inOut' }, 0.9)
+    .to(s, { radius: FINAL.radius, duration: 6.4, ease: 'power2.inOut' }, 0.9)
+    .to(s, { height: FINAL.height, duration: 5.6, ease: 'power2.inOut' }, 1.5)
+    // as it comes round the back, the gaze turns to the nose
+    .to(s, { tz: FINAL.tz, ty: FINAL.ty, tx: FINAL.tx, duration: 3.2, ease: 'power2.inOut' }, 4.0)
+    .add(showText(false), 6.55);
+
+  // progress(1) also covers the short delay before the first spot, when the timeline is not active yet
+  introSkip = () => { if (tl.progress() < 1) tl.progress(1); else endIntro(); };
+  // F5: Escape keeps working whatever was pressed before it; gone once the intro ends.
+  const onEsc = (e) => { if (e.key !== 'Escape') return; if (introSkip) introSkip(); else window.removeEventListener('keydown', onEsc); };
+  window.addEventListener('keydown', onEsc);
+}
+
+/* A quick cut under a veil: the page goes straight to a section without
+   running every scroll animation on the way. */
+function jumpTo(hash) {
+  const target = $(hash);
+  if (!target) return;
+  const veil = document.createElement('div');
+  veil.className = 'jump-veil';
+  document.body.append(veil);
+  requestAnimationFrame(() => veil.classList.add('is-on'));
+  setTimeout(() => {
+    const navH = $('[data-nav]').offsetHeight;
+    window.scrollTo({ top: Math.round(target.getBoundingClientRect().top + window.scrollY - navH + 1), behavior: 'instant' });
+    ScrollTrigger.update();
+    requestAnimationFrame(() => {
+      veil.classList.remove('is-on');
+      setTimeout(() => veil.remove(), 600);
+    });
+  }, 260);
+}
+
+/* ───────── Story: scroll drives the camera through the work ─────────
+   First screen of scroll: t 2.4 → 5.0 (the dive to the bonnet, hero copy leaves).
+   Then the story section: t 5.0 → 22.8, the last 6% holds the finale.        */
+function initStory(hero, show, heroSection) {
+  const s = hero.state;
+  const wordWrap = $$('.show__word');
+  const stages = $$('[data-stage]');
+  const cta = $('[data-story-cta]');
+  const shade = $('[data-story-shade]');
+  const rail = $('.story__rail');
+  const railBtns = $$('[data-rail]');
+  const T0 = 2.4, T1 = 5.0, TEND = 22.8, HOLD = 0.94;
+  const STOPS = [7.2, 12.6, 17.8, TEND];
+  const smooth = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+
+  const range = () => {
+    const h = heroSection.offsetHeight;
+    return { top: show.offsetTop, h, total: Math.max(h + 1, show.offsetHeight - h) };
+  };
+  const tFromY = (y) => {
+    const { top, h, total } = range();
+    const d = y - top;
+    if (d <= 0) return T0;
+    if (d < h) return T0 + (d / h) * (T1 - T0);
+    return T1 + Math.min(1, (d - h) / (total - h) / HOLD) * (TEND - T1);
+  };
+  const yFromT = (t) => {
+    const { top, h, total } = range();
+    if (t <= T1) return top + ((t - T0) / (T1 - T0)) * h;
+    return top + h + ((t - T1) / (TEND - T1)) * HOLD * (total - h);
+  };
+
+  // Stages fade by opacity only, so their headings stay in the accessibility
+  // tree; the CTA (links) is also hidden from focus while invisible.
+  const fade = (el, a, b, c, d, t, hide = false) => {
+    const i = smooth(a, b, t), o = smooth(c, d, t), v = Math.min(i, 1 - o);
+    el.style.opacity = v;
+    if (hide) el.style.visibility = v > 0.01 ? 'visible' : 'hidden';
+    el.style.transform = `translate3d(0,${(1 - i) * 24 - o * 24}px,0)`;
+    return v;
+  };
+  let lastActive = -2, ctaOn = false, inStory = true;
+  const paint = () => {
+    const t = s.t;
+    const out = smooth(2.4, 3.6, t), back = smooth(21.2, 22.4, t);
+    wordWrap.forEach((w) => {
+      w.style.opacity = Math.max(1 - out, back);
+      w.style.transform = `translate3d(0,${-out * 60 * (1 - back)}px,0)`;
+    });
+    const v = [
+      fade(stages[0], 5.0, 5.8, 9.2, 9.8, t),
+      fade(stages[1], 10.6, 11.4, 14.4, 15.0, t),
+      fade(stages[2], 16.4, 17.2, 19.4, 20.0, t),
+    ];
+    shade.style.opacity = Math.max(...v);
+    ctaOn = fade(cta, 21.9, 22.6, 99, 100, t, true) > 0.05;
+    document.body.classList.toggle('cta-on', ctaOn && inStory);
+    const railOn = t > 4.6;
+    rail.classList.toggle('is-on', railOn);
+    rail.inert = !railOn;
+    const active = t < 4.6 ? -1 : t < 10 ? 0 : t < 15.4 ? 1 : t < 20.3 ? 2 : 3;
+    if (active !== lastActive) {
+      lastActive = active;
+      railBtns.forEach((b, i) => (i === active ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+    }
+  };
+
+  // Scroll sets the target; a short tween eases the camera onto it.
+  const follow = () => gsap.to(s, { t: tFromY(window.scrollY), duration: isMobile ? 0.45 : 0.7, ease: 'power3.out', overwrite: true, onUpdate: paint });
+  ScrollTrigger.create({
+    trigger: show, start: 'top top', end: 'bottom bottom', onUpdate: follow, onRefresh: follow,
+    // past the story the call bar comes back, whatever the last camera moment was
+    onToggle: (self) => { inStory = self.isActive; document.body.classList.toggle('cta-on', ctaOn && inStory); },
+  });
+  s.t = tFromY(window.scrollY);
+  paint();
+
+  railBtns.forEach((b, i) => b.addEventListener('click', () => {
+    gsap.to(window, { scrollTo: { y: yFromT(STOPS[i]), autoKill: true }, duration: 1.4, ease: 'power2.inOut' });
+  }));
+}
+
+function webglOK() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch { return false; }
+}
+
+/* ───────── Inspection sweep for headings ───────── */
+function initSweeps() {
+  $$('[data-sweep]').forEach((h) => {
+    const inner = document.createElement('span');
+    inner.className = 'sweep__inner';
+    inner.style.display = 'inline-block';
+    while (h.firstChild) inner.appendChild(h.firstChild);
+    const light = document.createElement('span');
+    light.className = 'sweep__light';
+    light.setAttribute('aria-hidden', 'true');
+    h.append(inner, light);
+    if (reduced) return;
+
+    const p = { v: 0 };
+    let w = 0; // measured once per run, not on every frame
+    const draw = () => {
+      inner.style.clipPath = `inset(-20% ${100 - p.v * 100}% -20% 0)`;
+      light.style.transform = `translate3d(${p.v * w}px,0,0)`;
+    };
+    draw();
+    gsap.timeline({ scrollTrigger: { trigger: h, start: 'top 85%', once: true } })
+      .set(light, { opacity: 1, onComplete: () => { w = inner.offsetWidth; } })
+      .to(p, { v: 1, duration: 1.25, ease: 'power3.inOut', onUpdate: draw })
+      .to(light, { opacity: 0, duration: 0.4 }, '-=0.15')
+      .set(inner, { clipPath: 'none' });
+  });
+}
+
+/* ───────── Generic reveals ───────── */
+function initReveals() {
+  if (reduced) { gsap.set('[data-reveal]', { opacity: 1, y: 0 }); return; }
+  ScrollTrigger.batch('[data-reveal]', {
+    start: 'top 90%', once: true,
+    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, overwrite: true }),
+  });
+}
+
+/* ───────── Services: accordion ───────── */
+function initServices() {
+  const items = $$('.svc__item');
+  const toggle = (item, open) => {
+    const btn = $('.svc__btn', item);
+    const panel = $('.svc__panel', item);
+    btn.setAttribute('aria-expanded', String(open));
+    item.classList.toggle('is-open', open);
+    if (open) {
+      panel.hidden = false;
+      gsap.fromTo(panel, { height: 0, opacity: 0 }, { height: 'auto', opacity: 1, duration: reduced ? 0 : 0.7, ease: 'expo.out', onComplete: () => ScrollTrigger.refresh() });
+      if (!reduced) gsap.fromTo($$('.svc__grid > div, .link-arrow', panel), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: 'expo.out', delay: 0.1 });
+    } else {
+      gsap.to(panel, { height: 0, opacity: 0, duration: reduced ? 0 : 0.5, ease: 'power3.inOut', onComplete: () => { panel.hidden = true; ScrollTrigger.refresh(); } });
+    }
+  };
+  items.forEach((item) => {
+    $('.svc__btn', item).addEventListener('click', () => {
+      const willOpen = !item.classList.contains('is-open');
+      items.forEach((o) => { if (o !== item && o.classList.contains('is-open')) toggle(o, false); });
+      toggle(item, willOpen);
+    });
+  });
+}
+
+function preselectService(name) {
+  const sel = $('#f-service');
+  const opt = [...sel.options].find((o) => o.text === name);
+  if (opt) sel.value = opt.value || opt.text;
+}
+
+/* ───────── Before / after: paint under an inspection lamp ───────── */
+function initBeforeAfter() {
+  const fig = $('[data-ba]');
+  const canvas = $('.ba__canvas', fig);
+  const handle = $('.ba__handle', fig);
+  const ctx = canvas.getContext('2d');
+  let before, after, pos = 0.5, W = 0, H = 0, dpr = 1;
+
+  const build = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.round(fig.clientWidth * dpr); H = Math.round(fig.clientHeight * dpr);
+    if (!W || !H) return;
+    canvas.width = W; canvas.height = H;
+    before = paintPanel(W, H, dpr, true);
+    after = paintPanel(W, H, dpr, false);
+    draw();
+  };
+  const draw = () => {
+    if (!before) return;
+    const x = Math.round(W * pos);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(after, 0, 0);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, x, H); ctx.clip();
+    ctx.drawImage(before, 0, 0);
+    ctx.restore();
+    handle.style.left = `${pos * 100}%`;
+    const v = Math.round(pos * 100);
+    handle.setAttribute('aria-valuenow', v);
+    handle.setAttribute('aria-valuetext', `${v} процента преди`);
+  };
+  const setPos = (p) => { pos = Math.min(1, Math.max(0, p)); draw(); };
+
+  let dragging = false;
+  const fromEvent = (e) => { const r = fig.getBoundingClientRect(); setPos((e.clientX - r.left) / r.width); };
+  fig.addEventListener('pointerdown', (e) => { dragging = true; fig.setPointerCapture(e.pointerId); gsap.killTweensOf(state); fromEvent(e); });
+  fig.addEventListener('pointermove', (e) => { if (dragging) fromEvent(e); });
+  fig.addEventListener('pointerup', () => { dragging = false; });
+  fig.addEventListener('pointercancel', () => { dragging = false; });
+  handle.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 0.1 : 0.05;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setPos(pos - step); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setPos(pos + step); }
+    if (e.key === 'Home') { e.preventDefault(); setPos(0); }
+    if (e.key === 'End') { e.preventDefault(); setPos(1); }
+  });
+
+  const state = { p: 0.92 };
+  build();
+  let rt;
+  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(build, 120); }).observe(fig);
+
+  if (reduced) return;
+  setPos(0.92);
+  ScrollTrigger.create({
+    trigger: fig, start: 'top 70%', once: true,
+    onEnter: () => gsap.to(state, { p: 0.5, duration: 2.2, ease: 'expo.inOut', onUpdate: () => setPos(state.p) }),
+  });
+}
+
+function paintPanel(W, H, dpr, defects) {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  // deterministic noise so both halves line up
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  // paint: deep black with a long body-line reflection
+  const base = g.createLinearGradient(0, 0, W, H);
+  base.addColorStop(0, '#0d110f');
+  base.addColorStop(0.5, '#050706');
+  base.addColorStop(1, '#0a0d0b');
+  g.fillStyle = base; g.fillRect(0, 0, W, H);
+
+  const band = g.createLinearGradient(0, H * 0.58, 0, H * 0.78);
+  band.addColorStop(0, 'rgba(190,210,200,0)');
+  band.addColorStop(0.5, defects ? 'rgba(190,210,200,0.05)' : 'rgba(205,225,214,0.10)');
+  band.addColorStop(1, 'rgba(190,210,200,0)');
+  g.fillStyle = band; g.fillRect(0, 0, W, H);
+
+  // green edge light, like the studio strips
+  const edge = g.createLinearGradient(0, H, 0, H * 0.82);
+  edge.addColorStop(0, defects ? 'rgba(60,242,140,0.10)' : 'rgba(60,242,140,0.22)');
+  edge.addColorStop(1, 'rgba(60,242,140,0)');
+  g.fillStyle = edge; g.fillRect(0, H * 0.82, W, H * 0.18);
+
+  // softbox reflection across the whole panel: crisp after, smeared before
+  g.save();
+  g.translate(W * 0.12, H * 0.15);
+  g.rotate(-0.035);
+  if (defects) g.filter = `blur(${5 * dpr}px)`;
+  g.fillStyle = defects ? 'rgba(220,232,226,0.20)' : 'rgba(240,248,244,0.62)';
+  roundRect(g, 0, 0, W * 0.78, H * 0.028, 2 * dpr); g.fill();
+  g.fillStyle = defects ? 'rgba(220,232,226,0.10)' : 'rgba(240,248,244,0.30)';
+  roundRect(g, 0, H * 0.05, W * 0.78, H * 0.012, 2 * dpr); g.fill();
+  g.restore();
+  g.filter = 'none';
+
+  // body line: a long curved highlight
+  g.save();
+  if (defects) g.filter = `blur(${3 * dpr}px)`;
+  g.strokeStyle = defects ? 'rgba(210,225,218,0.16)' : 'rgba(225,240,232,0.45)';
+  g.lineWidth = (defects ? 3 : 1.6) * dpr;
+  g.beginPath(); g.moveTo(-10, H * 0.74); g.quadraticCurveTo(W * 0.5, H * 0.66, W + 10, H * 0.76); g.stroke();
+  g.restore();
+  g.filter = 'none';
+
+  // the inspection lamp
+  const lx = W * 0.56, ly = H * 0.42;
+  const glow = g.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * (defects ? 0.42 : 0.24));
+  glow.addColorStop(0, defects ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.8)');
+  glow.addColorStop(0.07, defects ? 'rgba(230,240,235,0.22)' : 'rgba(240,250,245,0.16)');
+  glow.addColorStop(1, 'rgba(230,240,235,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(lx, ly, (defects ? 10 : 6) * dpr, 0, Math.PI * 2); g.fill();
+
+  if (defects) {
+    // swirl marks: fine arcs concentric to the lamp, brightest near it
+    g.lineCap = 'round';
+    const diag = Math.hypot(W, H);
+    for (let i = 0; i < 3200; i++) {
+      const r = 14 * dpr + Math.pow(rnd(), 1.5) * diag * 0.55;
+      const a0 = rnd() * Math.PI * 2;
+      const len = (0.04 + rnd() * 0.2) * (1 + 60 * dpr / r);
+      const k = 1 / (1 + Math.pow(r / (diag * 0.13), 2));
+      g.strokeStyle = `rgba(235,242,238,${(0.08 + rnd() * 0.5) * k})`;
+      g.lineWidth = (0.5 + rnd() * 0.7) * dpr;
+      g.beginPath(); g.arc(lx, ly, r, a0, a0 + Math.min(len, 1.2)); g.stroke();
+    }
+    // a few straight wash scratches
+    for (let i = 0; i < 34; i++) {
+      const x = rnd() * W, y = rnd() * H, a = rnd() * Math.PI, l = (40 + rnd() * 160) * dpr;
+      const k = 1 / (1 + Math.pow(Math.hypot(x - lx, y - ly) / (diag * 0.2), 2));
+      g.strokeStyle = `rgba(235,242,238,${0.25 * k})`;
+      g.lineWidth = 0.6 * dpr;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    // oxidised haze
+    g.fillStyle = 'rgba(120,130,125,0.05)'; g.fillRect(0, 0, W, H);
+  }
+  return c;
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+/* ───────── Process: horizontal pass on desktop ───────── */
+function initProcess() {
+  const section = $('.process');
+  const track = $('.process__track', section);
+  const fill = $('.process__bar i', section);
+  const steps = $$('.step', section);
+  const mm = gsap.matchMedia();
+
+  // A plain grid: when it comes into view the line draws and the steps light up in order.
+  mm.add('(min-width: 761px) and (prefers-reduced-motion: no-preference)', () => {
+    gsap.set(fill, { scaleX: 0 });
+    const tl = gsap.timeline({ paused: true })
+      .to(fill, { scaleX: 1, duration: 1.6, ease: 'power2.inOut' }, 0);
+    steps.forEach((step, i) => tl.call(() => step.classList.add('is-lit'), null, 0.15 + i * 0.3));
+    ScrollTrigger.create({ trigger: track, start: 'top 75%', once: true, onEnter: () => tl.play() });
+  });
+
+  mm.add('(max-width: 760px), (prefers-reduced-motion: reduce)', () => {
+    steps.forEach((step) => {
+      ScrollTrigger.create({ trigger: step, start: 'top 70%', toggleClass: { targets: step, className: 'is-lit' }, end: 'max' });
+    });
+  });
+}
+
+/* ───────── About: words light up as you read ───────── */
+function initAbout() {
+  const el = $('[data-words]');
+  const words = el.innerHTML.split(/ (?![^<]*>)/);
+  el.innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(' ');
+  if (reduced) return;
+  gsap.to($$('.w', el), {
+    opacity: 1, ease: 'none', stagger: 0.12,
+    scrollTrigger: { trigger: el, start: 'top 78%', end: 'bottom 42%', scrub: true },
+  });
+}
+
+/* ───────── Booking form ───────── */
+function initForm() {
+  const form = $('[data-form]');
+  const status = $('.form__status', form);
+  const fallback = $('[data-fallback]', form);
+  let copyText = '';
+  $('[data-copy]', fallback).addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(copyText);
+      btn.textContent = 'Копирано';
+    } catch {
+      btn.textContent = 'Копирането не е налично';
+    }
+    setTimeout(() => { btn.textContent = 'Копирай заявката'; }, 2500);
+  });
+  // The button says what it does: with a form service it sends, without one it opens the email app.
+  const submit = $('[data-submit]', form);
+  if (SITE.formEndpoint) submit.firstChild.textContent = 'Изпрати заявката ';
+
+  const rules = {
+    name: (v) => (v.trim().length >= 2 ? '' : 'Въведете име.'),
+    phone: (v) => (v.replace(/\D/g, '').length >= 9 && /^[+\d][\d\s()-]+$/.test(v.trim()) ? '' : 'Въведете телефон, напр. 0888 123 456.'),
+    email: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Имейлът изглежда непълен.'),
+    car: (v) => (v.trim().length >= 2 ? '' : 'Напишете марка и модел.'),
+    service: (v) => (v ? '' : 'Изберете услуга или „Не съм сигурен“.'),
+    consent: (_, el) => (el.checked ? '' : 'Нужно е съгласие, за да изпратим заявката.'),
+  };
+
+  const check = (name) => {
+    const el = form.elements[name];
+    const msg = rules[name](el.value, el);
+    const field = el.closest('.field');
+    const err = $(`#e-${name}`);
+    field.classList.toggle('is-bad', !!msg);
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    if (err) { err.textContent = msg; el.setAttribute('aria-describedby', err.id); }
+    return !msg;
+  };
+  Object.keys(rules).forEach((n) => {
+    const el = form.elements[n];
+    el.addEventListener('blur', () => { if (el.value || el.type === 'checkbox') check(n); });
+    el.addEventListener('input', () => { if (el.closest('.field').classList.contains('is-bad')) check(n); });
+    el.addEventListener('change', () => { if (el.closest('.field').classList.contains('is-bad')) check(n); });
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const bad = Object.keys(rules).filter((n) => !check(n));
+    status.className = 'form__status';
+    fallback.hidden = true;
+    if (bad.length) {
+      status.textContent = 'Проверете отбелязаните полета.';
+      status.classList.add('is-bad');
+      form.elements[bad[0]].focus();
+      return;
+    }
+    const data = Object.fromEntries(new FormData(form));
+    data.consent = true;
+    const btn = $('button[type="submit"]', form);
+
+    if (SITE.formEndpoint) {
+      btn.disabled = true;
+      status.textContent = 'Изпращаме…';
+      try {
+        const res = await fetch(SITE.formEndpoint, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data),
+        });
+        if (!res.ok) throw new Error(res.status);
+        status.textContent = 'Заявката е изпратена. Ще се свържем с вас.';
+        status.classList.add('is-ok');
+        form.reset();
+      } catch {
+        status.textContent = `Не успяхме да изпратим заявката. Обадете се на ${SITE.phonePrimary.display}.`;
+        status.classList.add('is-bad');
+      } finally { btn.disabled = false; }
+      return;
+    }
+
+    // No backend configured: hand the filled request to the visitor's email app.
+    const lines = [
+      `Име: ${data.name}`, `Телефон: ${data.phone}`, data.email ? `Имейл: ${data.email}` : '',
+      `Автомобил: ${data.car}`, `Услуга: ${data.service}`, data.when ? `Удобно време: ${data.when}` : '',
+      data.message ? `\n${data.message}` : '',
+    ].filter(Boolean).join('\n');
+    const href = `mailto:${SITE.email}?subject=${encodeURIComponent(`Заявка за оглед: ${data.car}`)}&body=${encodeURIComponent(lines)}`;
+    window.location.href = href;
+    // Nothing has been sent yet and the page cannot know whether a mail app opened:
+    // say so plainly and give two ways to finish.
+    status.textContent = `Остава една стъпка: изпратете имейла с попълнената заявка. Ако имейл не се отвори, копирайте заявката до ${SITE.email} или се обадете.`;
+    status.classList.add('is-pending');
+    copyText = `До: ${SITE.email}\nТема: Заявка за оглед: ${data.car}\n\n${lines}`;
+    fallback.hidden = false;
+  });
+}
+
+/* ───────── Mobile call bar: steps aside while the form is in use ───────── */
+function initCallbar() {
+  const form = $('[data-form]');
+  let seen = false, focused = false;
+  const set = () => document.body.classList.toggle('callbar-off', seen || focused);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; set(); }, { rootMargin: '0px 0px -12% 0px' }).observe(form);
+  form.addEventListener('focusin', () => { focused = true; set(); });
+  form.addEventListener('focusout', () => { focused = false; set(); });
+}
+
+/* ───────── Map: loads only on request ───────── */
+function initMap() {
+  const btn = $('[data-map-load]');
+  btn.addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    f.src = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapsQuery)}&output=embed`;
+    f.title = 'Карта: DETAILING ROOM, Горубляне, София';
+    f.loading = 'lazy';
+    f.referrerPolicy = 'no-referrer-when-downgrade';
+    $('[data-map]').appendChild(f);
+    $('.map__ph').remove();
+  });
+}
+
+// Fonts change line lengths; recalc triggers once they land.
+document.fonts?.ready.then(() => ScrollTrigger.refresh());
