@@ -9,6 +9,9 @@ const params = new URLSearchParams(location.search);
 if (params.has('nolag')) gsap.ticker.lagSmoothing(0); // QA: keep wall-clock timing on slow renderers
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('final');
 const isMobile = window.matchMedia('(max-width: 760px)').matches;
+// Phones and small touch tablets get a plain, native scroll: no scroll-driven story.
+const phone = isMobile || window.matchMedia('(pointer: coarse) and (max-width: 1100px)').matches;
+const storyOn = !reduced && !phone;
 // Mobile URL bar show/hide must not re-measure every trigger mid-scroll.
 ScrollTrigger.config({ ignoreMobileResize: true });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -214,7 +217,7 @@ async function initHero() {
 
   if (!webglOK()) { fail(); return; }
   // The scroll story needs motion; with reduced motion the stages stay plain text.
-  if (!reduced) document.documentElement.classList.add('has-story');
+  if (storyOn) document.documentElement.classList.add('has-story');
 
   // Hold the page at the top while the car loads and the intro plays.
   // "Пропусни" (and any menu link) releases it at once.
@@ -267,10 +270,10 @@ async function initHero() {
     : { angle: Math.PI * 3 + 0.55, radius: 6.6, height: 1.15, ty: 1.0, tz: 0.15, tx: 0.45, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 };
 
   // Render only while the car is on screen.
-  new IntersectionObserver(([e]) => (e.isIntersecting ? hero.start() : hero.stop())).observe(show);
+  new IntersectionObserver(([e]) => (e.isIntersecting ? hero.start() : hero.stop())).observe(storyOn ? show : section);
 
-  if (!reduced) initStory(hero, show, section);
-  gsap.to('.hero__copy', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: section, start: '8% top', end: '45% top', scrub: true } });
+  if (storyOn) initStory(hero, show, section);
+  if (storyOn) gsap.to('.hero__copy', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: section, start: '8% top', end: '45% top', scrub: true } });
 
   // Pointer parallax after the intro
   if (!isMobile && !reduced) {
@@ -279,7 +282,7 @@ async function initHero() {
     }, { passive: true });
   }
 
-  const prepare = () => { if (!reduced) hero.prepareStory(); };
+  const prepare = () => { if (storyOn) hero.prepareStory(); };
   if (reduced || skipped || window.scrollY > window.innerHeight * 0.5) {
     Object.assign(s, FINAL);
     hero.invalidate();
