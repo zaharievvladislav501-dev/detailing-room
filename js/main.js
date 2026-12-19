@@ -228,11 +228,19 @@ async function initHero() {
   // In a hurry: a visitor who scrolls while the car is still loading or the intro
   // is still playing skips both and lands on the services, not in the scroll story.
   // Once the intro is over, scrolling drives the story as usual.
+  // On a phone a thumb resting on the screen moves the page a little, so the
+  // jump waits for a real swipe, and only while the loader is still up: once
+  // the car is on screen, a swipe finishes the intro quickly and the page
+  // scrolls on into the story, with no cut.
   const fromTop = window.scrollY < 30;
+  const touch = isMobile || window.matchMedia('(pointer: coarse)').matches;
+  const early = touch ? 90 : 30;
   const earlyScroll = () => {
-    if (window.scrollY <= 30) return;
+    if (window.scrollY <= early) return;
     window.removeEventListener('scroll', earlyScroll);
     if (!introSkip) return; // the intro is already over (or a menu link took over)
+    const loading = !show.classList.contains('is-loaded');
+    if (touch && !loading) { introSkip(true); return; }
     introSkip();
     if (fromTop && !reduced) jumpTo('#uslugi');
   };
@@ -305,7 +313,14 @@ async function initHero() {
     .add(showText(false), 6.55);
 
   // progress(1) also covers the short delay before the first spot, when the timeline is not active yet
-  introSkip = () => { if (tl.progress() < 1) tl.progress(1); else endIntro(); };
+  // soft: a swipe on a phone; the camera glides to its last frame instead of cutting
+  introSkip = (soft) => {
+    if (tl.progress() >= 1) { endIntro(); return; }
+    if (!soft) { tl.progress(1); return; }
+    introSkip = null;
+    tl.pause();
+    gsap.to(tl, { progress: 1, duration: 0.7, ease: 'power2.out' });
+  };
   // F5: Escape keeps working whatever was pressed before it; gone once the intro ends.
   const onEsc = (e) => { if (e.key !== 'Escape') return; if (introSkip) introSkip(); else window.removeEventListener('keydown', onEsc); };
   window.addEventListener('keydown', onEsc);
@@ -399,7 +414,7 @@ function initStory(hero, show, heroSection) {
   };
 
   // Scroll sets the target; a short tween eases the camera onto it.
-  const follow = () => gsap.to(s, { t: tFromY(window.scrollY), duration: isMobile ? 0.45 : 0.7, ease: 'power3.out', overwrite: true, onUpdate: paint });
+  const follow = () => gsap.to(s, { t: tFromY(window.scrollY), duration: isMobile ? 0.45 : 0.7, ease: 'power3.out', overwrite: 'auto', onUpdate: paint });
   ScrollTrigger.create({
     trigger: show, start: 'top top', end: 'bottom bottom', onUpdate: follow, onRefresh: follow,
     // past the story the call bar comes back, whatever the last camera moment was
