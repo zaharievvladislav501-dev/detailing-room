@@ -462,6 +462,24 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 .foot__row a { text-decoration: none; padding: 11px 0; margin: -11px 0; }
 .foot__row a:hover { color: var(--text); }
 .foot__credit { margin-top: 18px; color: var(--faint); font-size: 12px; }
+.foot__legal { margin-top: 28px; color: var(--dim); font-size: 13px; line-height: 1.7; }
+.foot__legal a { color: var(--text); }
+.field--check label a { color: var(--text); }
+/* a value the client has not given yet: visible, never invented */
+.is-todo { color: #e0b44c; font-style: italic; }
+.is-todo::before { content: "["; } .is-todo::after { content: "]"; }
+/* Privacy page */
+.legal-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px var(--pad); background: rgba(11, 14, 13, .9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.legal-top a { color: var(--text); text-decoration: none; font-size: 14px; padding: 10px 0; }
+.legal-top .legal-brand { font-family: var(--f-display); font-size: 14px; letter-spacing: .14em; }
+.legal-doc { max-width: 760px; margin: 0 auto; padding: clamp(40px, 7vw, 96px) var(--pad) 120px; color: var(--silver); font-size: 16px; line-height: 1.7; }
+.legal-doc h1 { font-family: var(--f-head); font-weight: 500; color: var(--text); font-size: clamp(34px, 5vw, 60px); line-height: 1.05; letter-spacing: -0.03em; margin-bottom: 12px; }
+.legal-doc h2 { font-family: var(--f-head); font-weight: 500; color: var(--text); font-size: clamp(20px, 2.4vw, 26px); margin: 44px 0 12px; }
+.legal-doc p, .legal-doc ul { margin-top: 12px; }
+.legal-doc ul { padding-left: 1.2em; }
+.legal-doc li { margin-top: 6px; }
+.legal-doc a { color: var(--green); }
+.legal-doc .legal-meta { color: var(--dim); font-size: 14px; }
 
 /* ── Mobile call bar ── */
 .callbar { display: none; }

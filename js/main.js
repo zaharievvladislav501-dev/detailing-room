@@ -1,4 +1,5 @@
 import { SITE } from './config.js';
+import { fillLegal } from './legal.js';
 
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
@@ -42,6 +43,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 applyConfig();
+fillLegal();
 initNav();
 initMenu();
 initHero();
@@ -737,7 +739,7 @@ function initForm() {
     email: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Имейлът изглежда непълен.'),
     car: (v) => (v.trim().length >= 2 ? '' : 'Напишете марка и модел.'),
     service: (v) => (v ? '' : 'Изберете услуга или „Не съм сигурен“.'),
-    consent: (_, el) => (el.checked ? '' : 'Нужно е съгласие, за да изпратим заявката.'),
+    consent: (_, el) => (el.checked ? '' : 'Потвърдете, че сте прочели Политиката за поверителност.'),
   };
 
   const check = (name) => {
