@@ -287,13 +287,24 @@ async function initHero() {
   }
 
   const prepare = () => { if (storyOn) hero.prepareStory(); };
-  if (reduced || skipped || window.scrollY > window.innerHeight * 0.5) {
+  // A phone visitor who went on to the services while the car was loading
+  // still gets the intro: it plays when they come back up to the car.
+  const deferred = phone && !reduced && (skipped || window.scrollY > window.innerHeight * 0.5);
+  if (!deferred && (reduced || skipped || window.scrollY > window.innerHeight * 0.5)) {
     Object.assign(s, FINAL);
     hero.invalidate();
     showText(true);
     endIntro();
     prepare();
     return;
+  }
+
+  if (deferred) {
+    endIntro();
+    await new Promise((res) => {
+      const io = new IntersectionObserver(([e]) => { if (e.intersectionRatio >= 0.6) { io.disconnect(); res(); } }, { threshold: [0, 0.6] });
+      io.observe(section);
+    });
   }
 
   /* The intro: lights on one by one, camera circles from ~10 m and pushes in to the front. */
