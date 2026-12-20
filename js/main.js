@@ -12,6 +12,8 @@ const isMobile = window.matchMedia('(max-width: 760px)').matches;
 // Phones and small touch tablets get a plain, native scroll: no scroll-driven story.
 const phone = isMobile || window.matchMedia('(pointer: coarse) and (max-width: 1100px)').matches;
 const storyOn = !reduced && !phone;
+// Phones: the car intro, then straight on to the services; the stages are left out.
+if (phone) document.documentElement.classList.add('is-phone');
 // Mobile URL bar show/hide must not re-measure every trigger mid-scroll.
 ScrollTrigger.config({ ignoreMobileResize: true });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
