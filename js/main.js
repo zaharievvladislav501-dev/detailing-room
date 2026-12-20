@@ -749,6 +749,7 @@ function initForm() {
     }
     setTimeout(() => { btn.textContent = 'Копирай заявката'; }, 2500);
   });
+  const quote = initQuote(form);
   // The button says what it does: with a form service it sends, without one it opens the email app.
   const submit = $('[data-submit]', form);
   if (SITE.formEndpoint) submit.firstChild.textContent = 'Изпрати заявката ';
@@ -812,21 +813,97 @@ function initForm() {
       return;
     }
 
-    // No backend configured: hand the filled request to the visitor's email app.
+    // No backend configured: the visitor sends a ready email from Gmail or their own mail app.
+    const q = quote.current();
+    const intro = MAIL_INTRO[data.service] || `искам да заявя оглед за „${data.service}“.`;
     const lines = [
-      `Име: ${data.name}`, `Телефон: ${data.phone}`, data.email ? `Имейл: ${data.email}` : '',
-      `Автомобил: ${data.car}`, `Услуга: ${data.service}`, data.when ? `Удобно време: ${data.when}` : '',
-      data.message ? `\n${data.message}` : '',
-    ].filter(Boolean).join('\n');
-    const href = `mailto:${SITE.email}?subject=${encodeURIComponent(`Заявка за оглед: ${data.car}`)}&body=${encodeURIComponent(lines)}`;
-    window.location.href = href;
-    // Nothing has been sent yet and the page cannot know whether a mail app opened:
-    // say so plainly and give two ways to finish.
-    status.textContent = `Остава една стъпка: изпратете имейла с попълнената заявка. Ако имейл не се отвори, копирайте заявката до ${SITE.email} или се обадете.`;
+      `Здравейте,`, ``, `${intro.charAt(0).toUpperCase()}${intro.slice(1)}`, ``,
+      `Автомобил: ${data.car}${q.size ? ` (${q.size})` : ''}`, `Услуга: ${data.service}`,
+      q.price ? `Ориентировъчна цена от сайта: ${q.price}${q.demo ? ' (примерна цена от тестова версия)' : ''}` : null,
+      data.when ? `Удобно време: ${data.when}` : null,
+      data.message ? `\n${data.message}` : null,
+      ``, `Име: ${data.name}`, `Телефон: ${data.phone}`, data.email ? `Имейл: ${data.email}` : null,
+      ``, `Поздрави,`, data.name,
+    ].filter((l) => l !== null).join('\n');
+    const subject = `Заявка за оглед: ${data.service}, ${data.car}`;
+    const enc = encodeURIComponent;
+    $('[data-gmail]', fallback).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(SITE.email)}&su=${enc(subject)}&body=${enc(lines)}`;
+    $('[data-mailto]', fallback).href = `mailto:${SITE.email}?subject=${enc(subject)}&body=${enc(lines)}`;
+    // Nothing has been sent yet: say so plainly and offer the ways to finish.
+    status.textContent = `Имейлът е готов. Изберете как да го изпратите до ${SITE.email}. Ако нищо не се отвори, копирайте заявката или се обадете.`;
     status.classList.add('is-pending');
-    copyText = `До: ${SITE.email}\nТема: Заявка за оглед: ${data.car}\n\n${lines}`;
+    copyText = `До: ${SITE.email}\nТема: ${subject}\n\n${lines}`;
     fallback.hidden = false;
+    $('[data-gmail]', fallback).focus({ preventScroll: true });
   });
+}
+
+/* ───────── Price estimate: car size × service → range from SITE.prices ───────── */
+const MAIL_INTRO = {
+  'Полиране и корекция на лака': 'искам да заявя оглед за полиране и корекция на лака (драскотини, холограми, матов лак).',
+  'Керамична защита': 'искам да заявя оглед за нанасяне на керамична защита.',
+  'Екстериорен детайлинг': 'искам да заявя оглед за екстериорен детайлинг (измиване, деконтаминация, джанти).',
+  'Интериорен детайлинг': 'искам да заявя оглед за интериорен детайлинг.',
+  'Двигателно отделение': 'искам да заявя почистване на двигателното отделение.',
+  'Фолиране': 'интересувам се от фолиране и искам да уговорим оглед.',
+  'Не съм сигурен, искам оглед': 'искам оглед и препоръка какво има нужда колата ми.',
+};
+// Common models by size; anything unknown is "mid" until the visitor picks.
+const SIZE_HINTS = {
+  van: ['transporter', 'multivan', 'caravelle', 'vito', 'v-class', 'v class', 'sprinter', 'caddy', 'trafic', 'vivaro', 'transit', 'ducato', 'jumper', 'boxer', 'kangoo', 'berlingo', 'partner', 'crafter', 'master', 'movano'],
+  large: ['x3', 'x4', 'x5', 'x6', 'x7', 'xm', 'ix', 'q5', 'q7', 'q8', 'e-tron', 'glc', 'gle', 'gls', 'g-class', 'g class', 'g 63', 'g63', 'ml', 'gl', 'cayenne', 'macan', 'touareg', 'tiguan', 'range rover', 'discovery', 'defender', 'land cruiser', 'rav4', 'highlander', 'xc60', 'xc90', 'kodiaq', 'tucson', 'santa fe', 'sportage', 'sorento', 'cx-5', 'cx-60', 'x-trail', 'outlander', 'model x', 'model y', 'urus', 'bentayga', 'cullinan', 'levante', 'grand cherokee', 'wrangler', 'f-pace', 'q4', 'nx', 'rx', 'lx', 'escalade', 'tahoe'],
+  small: ['polo', 'up', 'fiesta', 'ka', 'corsa', 'adam', 'clio', 'twingo', 'zoe', 'yaris', 'aygo', 'i10', 'i20', 'picanto', 'rio', 'fabia', 'citigo', 'ibiza', 'mii', '500', 'panda', 'punto', 'mini', 'cooper', 'swift', 'micra', 'note', 'c1', 'c3', '108', '208', 'a1', 'smart', 'sandero', 'spark', 'jazz', 'mazda2', 'colt'],
+};
+function guessSize(text) {
+  const t = ` ${text.toLowerCase().replace(/[^a-z0-9а-я\- ]/g, ' ')} `;
+  for (const size of ['van', 'large', 'small']) {
+    if (SIZE_HINTS[size].some((w) => t.includes(` ${w} `) || (w.includes(' ') && t.includes(w)))) return size;
+  }
+  return 'mid';
+}
+function initQuote(form) {
+  const P = SITE.prices;
+  const box = $('[data-quote]', form);
+  const wrap = $('[data-sizes]', form);
+  const field = $('[data-size-field]', form);
+  if (!P || !box) return { current: () => ({}) };
+  wrap.innerHTML = Object.entries(P.sizes).map(([k, label]) =>
+    `<label class="pill"><input type="radio" name="size" value="${k}"><span>${label}</span></label>`).join('');
+  $('[data-quote-demo]', box).hidden = !P.demo;
+  let picked = false; // once the visitor chooses a size, the model text no longer changes it
+  const car = form.elements.car, service = form.elements.service;
+  const sizeEl = (k) => $(`input[name="size"][value="${k}"]`, wrap);
+  const fmt = (n) => `${n.toLocaleString('bg-BG')}`;
+  let cur = {};
+  const update = () => {
+    if (!picked) { const g = car.value.trim().length >= 2 ? guessSize(car.value) : null; $$('input[name="size"]', wrap).forEach((r) => { r.checked = r.value === g; }); }
+    const size = ($('input[name="size"]:checked', wrap) || {}).value;
+    const svc = service.value;
+    const table = svc ? P.services[svc] : undefined;
+    cur = { size: size ? P.sizes[size] : '', demo: P.demo };
+    if (!svc) { box.hidden = true; return; }
+    box.hidden = false;
+    const price = $('[data-quote-price]', box), note = $('[data-quote-note]', box);
+    if (table === null || table === undefined) {
+      price.textContent = 'Цена след оглед';
+      note.textContent = 'За тази услуга казваме цена, след като видим колата.';
+    } else if (!size) {
+      price.textContent = 'Изберете размер на колата';
+      note.textContent = '';
+    } else {
+      const [lo, hi] = table[size];
+      cur.price = `${fmt(lo)}–${fmt(hi)} €`;
+      price.textContent = cur.price;
+      note.textContent = 'Окончателната цена казваме след оглед: зависи от състоянието на колата.';
+    }
+  };
+  car.addEventListener('input', update);
+  service.addEventListener('change', update);
+  wrap.addEventListener('change', () => { picked = true; update(); });
+  form.addEventListener('reset', () => { picked = false; setTimeout(update); });
+  field.hidden = false;
+  update();
+  return { current: () => cur };
 }
 
 /* ───────── Mobile call bar: steps aside while the form is in use ───────── */

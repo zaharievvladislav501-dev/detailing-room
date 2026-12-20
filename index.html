@@ -441,6 +441,16 @@
             </div>
             <p class="field__err" id="e-service"></p>
           </div>
+          <div class="field field--wide" data-size-field>
+            <span class="field__label" id="l-size">Размер на колата <span class="opt">познаваме го по модела, сменете при нужда</span></span>
+            <div class="pills" role="radiogroup" aria-labelledby="l-size" data-sizes></div>
+          </div>
+          <div class="field--wide quote" data-quote hidden>
+            <p class="quote__demo" data-quote-demo hidden>Примерни цени за тест. Не са цените на студиото.</p>
+            <p class="quote__label">Ориентировъчна цена</p>
+            <p class="quote__price" data-quote-price aria-live="polite"></p>
+            <p class="quote__note" data-quote-note></p>
+          </div>
           <div class="field">
             <label for="f-when">Кога ви е удобно <span class="opt">по желание</span></label>
             <div class="select">
@@ -464,10 +474,12 @@
             <p class="field__err" id="e-consent"></p>
           </div>
           <div class="form__foot field--wide">
-            <button class="btn btn--green" type="submit" data-submit>Отвори имейл със заявката <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="btn btn--green" type="submit" data-submit>Подготви имейла <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             <a class="btn btn--ghost" data-site="phonePrimary" href="tel:+359894289998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 428 9998</span></a>
             <p class="form__status" role="status" aria-live="polite"></p>
             <div class="form__fallback" data-fallback hidden>
+              <a class="btn btn--green" data-gmail href="#" target="_blank" rel="noopener">Отвори в Gmail <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="btn btn--ghost" data-mailto href="#">Друга имейл програма</a>
               <button class="btn btn--ghost" type="button" data-copy>Копирай заявката</button>
             </div>
           </div>
