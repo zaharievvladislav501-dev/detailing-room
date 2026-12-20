@@ -454,6 +454,25 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 .quote__price { font-family: var(--f-head); font-size: clamp(28px, 3.4vw, 40px); color: var(--text); line-height: 1.15; margin-top: 4px; }
 .quote__note { color: var(--dim); font-size: 14px; margin-top: 6px; }
 .quote__note:empty { display: none; }
+.carline { position: relative; display: flex; align-items: center; }
+.carline input { padding-right: 52px; }
+.carline input::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
+.carline__go { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: 50%; background: transparent; color: var(--silver); display: grid; place-items: center; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.carline__go .ic { width: 18px; height: 18px; }
+.carline__go:hover, .carline__go:focus-visible { background: var(--green); border-color: var(--green); color: var(--green-ink); }
+.carline__found { font-size: 13px; line-height: 1.45; margin-top: 8px; min-height: 0; }
+.carline__found:empty { display: none; }
+.carline__found.is-known { color: var(--green); }
+.carline__found.is-unknown { color: #e0b44c; }
+.carline__found.is-pulse { animation: car-pulse .6s ease-out; }
+@keyframes car-pulse { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.quote__lines { list-style: none; margin: 10px 0 4px; padding: 0; }
+.quote__lines:empty { display: none; }
+.quote__lines li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--line-2); font-size: 14px; color: var(--silver); }
+.quote__lines b { font-weight: 500; color: var(--text); white-space: nowrap; }
+.quote__why { color: var(--silver); font-size: 13px; margin-top: 6px; }
+.quote__why:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .carline__found.is-pulse { animation: none; } }
 .form__status.is-bad { color: var(--danger); }
 
 /* ── Contact ── */

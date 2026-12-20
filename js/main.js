@@ -1,5 +1,6 @@
 import { SITE } from './config.js';
 import { fillLegal } from './legal.js';
+import { recognize, SUGGESTIONS, TIER_LABEL } from './cars.js';
 
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
@@ -759,12 +760,14 @@ function initForm() {
     phone: (v) => (v.replace(/\D/g, '').length >= 9 && /^[+\d][\d\s()-]+$/.test(v.trim()) ? '' : 'Въведете телефон, напр. 0888 123 456.'),
     email: (v) => (!v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Имейлът изглежда непълен.'),
     car: (v) => (v.trim().length >= 2 ? '' : 'Напишете марка и модел.'),
-    service: (v) => (v ? '' : 'Изберете услуга или „Не съм сигурен“.'),
+    service: () => ($$('input[name="service"]:checked', form).length ? '' : 'Изберете поне една услуга или „Не съм сигурен“.'),
     consent: (_, el) => (el.checked ? '' : 'Потвърдете, че сте прочели Политиката за поверителност.'),
   };
 
+  // the services are a group of checkboxes: their box stands in for one field
+  const fieldEl = (name) => (name === 'service' ? $('[data-services]', form) : form.elements[name]);
   const check = (name) => {
-    const el = form.elements[name];
+    const el = fieldEl(name);
     const msg = rules[name](el.value, el);
     const field = el.closest('.field');
     const err = $(`#e-${name}`);
@@ -774,7 +777,7 @@ function initForm() {
     return !msg;
   };
   Object.keys(rules).forEach((n) => {
-    const el = form.elements[n];
+    const el = fieldEl(n);
     el.addEventListener('blur', () => { if (el.value || el.type === 'checkbox') check(n); });
     el.addEventListener('input', () => { if (el.closest('.field').classList.contains('is-bad')) check(n); });
     el.addEventListener('change', () => { if (el.closest('.field').classList.contains('is-bad')) check(n); });
@@ -788,10 +791,13 @@ function initForm() {
     if (bad.length) {
       status.textContent = 'Проверете отбелязаните полета.';
       status.classList.add('is-bad');
-      form.elements[bad[0]].focus();
+      (bad[0] === 'service' ? $('input[name="service"]', form) : form.elements[bad[0]]).focus();
       return;
     }
-    const data = Object.fromEntries(new FormData(form));
+    const fd = new FormData(form);
+    const data = Object.fromEntries(fd);
+    data.services = fd.getAll('service');
+    data.service = data.services.join(', ');
     data.consent = true;
     const btn = $('button[type="submit"]', form);
 
@@ -815,17 +821,21 @@ function initForm() {
 
     // No backend configured: the visitor sends a ready email from Gmail or their own mail app.
     const q = quote.current();
-    const intro = MAIL_INTRO[data.service] || `искам да заявя оглед за „${data.service}“.`;
+    const one = data.services.length === 1;
+    const intro = one ? (MAIL_INTRO[data.services[0]] || `искам да заявя оглед за „${data.services[0]}“.`) : 'искам да заявя оглед за следните услуги:';
+    const svcLines = one ? [`Услуга: ${data.services[0]}${q.lines?.[0]?.range ? `, ${q.lines[0].range}` : ''}`]
+      : data.services.map((sv) => { const l = (q.lines || []).find((x) => x.service === sv); return `• ${sv}${l ? `: ${l.range || 'цена след оглед'}` : ''}`; });
     const lines = [
       `Здравейте,`, ``, `${intro.charAt(0).toUpperCase()}${intro.slice(1)}`, ``,
-      `Автомобил: ${data.car}${q.size ? ` (${q.size})` : ''}`, `Услуга: ${data.service}`,
-      q.price ? `Ориентировъчна цена от сайта: ${q.price}${q.demo ? ' (примерна цена от тестова версия)' : ''}` : null,
+      ...svcLines, ``,
+      `Автомобил: ${data.car}${q.carNote ? ` (${q.carNote})` : ''}`,
+      q.total ? `Ориентировъчна цена от сайта${one ? '' : ' общо'}: ${q.total}${q.demo ? ' (примерна цена от тестова версия)' : ''}` : null,
       data.when ? `Удобно време: ${data.when}` : null,
       data.message ? `\n${data.message}` : null,
       ``, `Име: ${data.name}`, `Телефон: ${data.phone}`, data.email ? `Имейл: ${data.email}` : null,
       ``, `Поздрави,`, data.name,
     ].filter((l) => l !== null).join('\n');
-    const subject = `Заявка за оглед: ${data.service}, ${data.car}`;
+    const subject = `Заявка за оглед: ${one ? data.services[0] : `${data.services.length} услуги`}, ${data.car}`;
     const enc = encodeURIComponent;
     $('[data-gmail]', fallback).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(SITE.email)}&su=${enc(subject)}&body=${enc(lines)}`;
     $('[data-mailto]', fallback).href = `mailto:${SITE.email}?subject=${enc(subject)}&body=${enc(lines)}`;
@@ -848,61 +858,114 @@ const MAIL_INTRO = {
   'Фолиране': 'интересувам се от фолиране и искам да уговорим оглед.',
   'Не съм сигурен, искам оглед': 'искам оглед и препоръка какво има нужда колата ми.',
 };
-// Common models by size; anything unknown is "mid" until the visitor picks.
-const SIZE_HINTS = {
-  van: ['transporter', 'multivan', 'caravelle', 'vito', 'v-class', 'v class', 'sprinter', 'caddy', 'trafic', 'vivaro', 'transit', 'ducato', 'jumper', 'boxer', 'kangoo', 'berlingo', 'partner', 'crafter', 'master', 'movano'],
-  large: ['x3', 'x4', 'x5', 'x6', 'x7', 'xm', 'ix', 'q5', 'q7', 'q8', 'e-tron', 'glc', 'gle', 'gls', 'g-class', 'g class', 'g 63', 'g63', 'ml', 'gl', 'cayenne', 'macan', 'touareg', 'tiguan', 'range rover', 'discovery', 'defender', 'land cruiser', 'rav4', 'highlander', 'xc60', 'xc90', 'kodiaq', 'tucson', 'santa fe', 'sportage', 'sorento', 'cx-5', 'cx-60', 'x-trail', 'outlander', 'model x', 'model y', 'urus', 'bentayga', 'cullinan', 'levante', 'grand cherokee', 'wrangler', 'f-pace', 'q4', 'nx', 'rx', 'lx', 'escalade', 'tahoe'],
-  small: ['polo', 'up', 'fiesta', 'ka', 'corsa', 'adam', 'clio', 'twingo', 'zoe', 'yaris', 'aygo', 'i10', 'i20', 'picanto', 'rio', 'fabia', 'citigo', 'ibiza', 'mii', '500', 'panda', 'punto', 'mini', 'cooper', 'swift', 'micra', 'note', 'c1', 'c3', '108', '208', 'a1', 'smart', 'sandero', 'spark', 'jazz', 'mazda2', 'colt'],
-};
-function guessSize(text) {
-  const t = ` ${text.toLowerCase().replace(/[^a-z0-9а-я\- ]/g, ' ')} `;
-  for (const size of ['van', 'large', 'small']) {
-    if (SIZE_HINTS[size].some((w) => t.includes(` ${w} `) || (w.includes(' ') && t.includes(w)))) return size;
-  }
-  return 'mid';
-}
 function initQuote(form) {
   const P = SITE.prices;
   const box = $('[data-quote]', form);
   const wrap = $('[data-sizes]', form);
-  const field = $('[data-size-field]', form);
   if (!P || !box) return { current: () => ({}) };
+  const car = form.elements.car;
+  const found = $('[data-car-found]', form);
+  $('#car-list').innerHTML = SUGGESTIONS.map((v) => `<option value="${v}"></option>`).join('');
   wrap.innerHTML = Object.entries(P.sizes).map(([k, label]) =>
     `<label class="pill"><input type="radio" name="size" value="${k}"><span>${label}</span></label>`).join('');
   $('[data-quote-demo]', box).hidden = !P.demo;
-  let picked = false; // once the visitor chooses a size, the model text no longer changes it
-  const car = form.elements.car, service = form.elements.service;
-  const sizeEl = (k) => $(`input[name="size"][value="${k}"]`, wrap);
-  const fmt = (n) => `${n.toLocaleString('bg-BG')}`;
+
+  let picked = false; // once the visitor chooses a size, the model no longer changes it
+  let rec = null;
   let cur = {};
-  const update = () => {
-    if (!picked) { const g = car.value.trim().length >= 2 ? guessSize(car.value) : null; $$('input[name="size"]', wrap).forEach((r) => { r.checked = r.value === g; }); }
-    const size = ($('input[name="size"]:checked', wrap) || {}).value;
-    const svc = service.value;
-    const table = svc ? P.services[svc] : undefined;
-    cur = { size: size ? P.sizes[size] : '', demo: P.demo };
-    if (!svc) { box.hidden = true; return; }
-    box.hidden = false;
-    const price = $('[data-quote-price]', box), note = $('[data-quote-note]', box);
-    if (table === null || table === undefined) {
-      price.textContent = 'Цена след оглед';
-      note.textContent = 'За тази услуга казваме цена, след като видим колата.';
-    } else if (!size) {
-      price.textContent = 'Изберете размер на колата';
-      note.textContent = '';
-    } else {
-      const [lo, hi] = table[size];
-      cur.price = `${fmt(lo)}–${fmt(hi)} €`;
-      price.textContent = cur.price;
-      note.textContent = 'Окончателната цена казваме след оглед: зависи от състоянието на колата.';
-    }
+  const thisYear = new Date().getFullYear();
+  const step = P.round || 10;
+  const round = (n) => Math.round(n / step) * step;
+  const eur = (lo, hi) => `${lo.toLocaleString('bg-BG')}–${hi.toLocaleString('bg-BG')} €`;
+  const ageFactor = (year) => {
+    if (!year || !P.age) return 1;
+    const age = Math.max(0, thisYear - year);
+    return (P.age.find(([upTo]) => age <= upTo) || [0, 1])[1];
   };
-  car.addEventListener('input', update);
-  service.addEventListener('change', update);
+
+  const showFound = () => {
+    found.className = 'carline__found';
+    if (!rec || car.value.trim().length < 2) { found.textContent = ''; return; }
+    if (!rec.known) {
+      found.textContent = 'Не разпознахме модела. Изберете размер по-долу, цената пак ще се изчисли.';
+      found.classList.add('is-unknown');
+      return;
+    }
+    const bits = [rec.label];
+    bits.push(rec.size ? P.sizes[rec.size] : 'изберете размер');
+    if (rec.tier && rec.tier !== 'std') bits.push(TIER_LABEL[rec.tier]);
+    if (rec.year) bits.push(`${rec.year} г.`);
+    found.textContent = `Разпознахме: ${bits.join(' · ')}`;
+    found.classList.add('is-known');
+  };
+
+  const update = () => {
+    if (!picked) $$('input[name="size"]', wrap).forEach((r) => { r.checked = !!rec && r.value === rec.size; });
+    const size = ($('input[name="size"]:checked', wrap) || {}).value;
+    const services = $$('input[name="service"]:checked', form).map((i) => i.value);
+    const tier = (rec && rec.known && rec.tier) || 'std';
+    const year = rec && rec.year;
+    const k = ((P.tiers && P.tiers[tier]) || 1) * ageFactor(year);
+    cur = { demo: P.demo, lines: [], carNote: [size && P.sizes[size], tier !== 'std' && TIER_LABEL[tier], year && `${year} г.`].filter(Boolean).join(', ') };
+    if (!services.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const list = $('[data-quote-lines]', box), price = $('[data-quote-price]', box);
+    const why = $('[data-quote-why]', box), note = $('[data-quote-note]', box);
+    let lo = 0, hi = 0, priced = 0, onSite = 0;
+    services.forEach((sv) => {
+      const t = P.services[sv];
+      if (!t) { cur.lines.push({ service: sv, range: '' }); onSite++; return; }
+      if (!size) { cur.lines.push({ service: sv, range: '' }); return; }
+      const a = round(t[size][0] * k), b = round(t[size][1] * k);
+      lo += a; hi += b; priced++;
+      cur.lines.push({ service: sv, range: eur(a, b) });
+    });
+    list.innerHTML = services.length > 1
+      ? cur.lines.map((l) => `<li><span>${l.service}</span><b>${l.range || (P.services[l.service] ? '—' : 'след оглед')}</b></li>`).join('')
+      : '';
+    if (!size && services.some((sv) => P.services[sv])) {
+      price.textContent = 'Напишете колата или изберете размер';
+      why.textContent = ''; note.textContent = '';
+      return;
+    }
+    if (!priced) {
+      price.textContent = 'Цена след оглед';
+      why.textContent = '';
+      note.textContent = 'За тази услуга казваме цена, след като видим колата.';
+      return;
+    }
+    cur.total = eur(lo, hi);
+    price.textContent = services.length > 1 ? `Общо ${cur.total}` : cur.total;
+    const reasons = [P.sizes[size]];
+    if (tier !== 'std') reasons.push(TIER_LABEL[tier]);
+    if (year) reasons.push(ageFactor(year) < 1 ? `${year} г., по-стара кола` : `${year} г.`);
+    why.textContent = `Според: ${reasons.join(' · ')}`;
+    note.textContent = `Окончателната цена казваме след оглед: зависи от състоянието на колата.${onSite ? ' Услугите „след оглед“ не са в сумата.' : ''}`;
+  };
+
+  const read = () => {
+    rec = recognize(car.value);
+    if (rec && rec.known && rec.size) picked = false; // a new known model sets its own size again
+    showFound(); update();
+  };
+  let timer;
+  car.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(read, 350); });
+  car.addEventListener('change', read); // a picked suggestion
+  // Enter on a computer, ✓ (or "Готово") on a phone: read the car now instead of submitting
+  const go = () => {
+    clearTimeout(timer);
+    read();
+    if (window.matchMedia('(pointer: coarse)').matches) car.blur();
+    found.classList.remove('is-pulse');
+    void found.offsetWidth;
+    found.classList.add('is-pulse');
+  };
+  car.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  $('[data-car-go]', form).addEventListener('click', go);
+  $('[data-services]', form).addEventListener('change', update);
   wrap.addEventListener('change', () => { picked = true; update(); });
-  form.addEventListener('reset', () => { picked = false; setTimeout(update); });
-  field.hidden = false;
-  update();
+  form.addEventListener('reset', () => { picked = false; setTimeout(read); });
+  read();
   return { current: () => cur };
 }
 

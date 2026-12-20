@@ -422,33 +422,37 @@
           </div>
           <div class="field">
             <label for="f-car">Марка и модел</label>
-            <input id="f-car" name="car" type="text" placeholder="напр. BMW X6" required>
-            <p class="field__err" id="e-car"></p>
-          </div>
-          <div class="field">
-            <label for="f-service">Услуга</label>
-            <div class="select">
-              <select id="f-service" name="service" required>
-                <option value="">Изберете</option>
-                <option>Полиране и корекция на лака</option>
-                <option>Керамична защита</option>
-                <option>Екстериорен детайлинг</option>
-                <option>Интериорен детайлинг</option>
-                <option>Двигателно отделение</option>
-                <option>Фолиране</option>
-                <option>Не съм сигурен, искам оглед</option>
-              </select>
+            <div class="carline">
+              <input id="f-car" name="car" type="text" list="car-list" autocomplete="off" placeholder="напр. BMW X6 2019" enterkeyhint="done" required>
+              <button class="carline__go" type="button" data-car-go aria-label="Разпознай колата"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
-            <p class="field__err" id="e-service"></p>
+            <datalist id="car-list"></datalist>
+            <p class="carline__found" data-car-found aria-live="polite"></p>
+            <p class="field__err" id="e-car"></p>
           </div>
           <div class="field field--wide" data-size-field>
             <span class="field__label" id="l-size">Размер на колата <span class="opt">познаваме го по модела, сменете при нужда</span></span>
             <div class="pills" role="radiogroup" aria-labelledby="l-size" data-sizes></div>
           </div>
+          <div class="field field--wide">
+            <span class="field__label" id="l-service">Услуги <span class="opt">може няколко</span></span>
+            <div class="pills" role="group" aria-labelledby="l-service" data-services>
+              <label class="pill"><input type="checkbox" name="service" value="Полиране и корекция на лака"><span>Полиране и корекция</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Керамична защита"><span>Керамична защита</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Екстериорен детайлинг"><span>Екстериорен детайлинг</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Интериорен детайлинг"><span>Интериорен детайлинг</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Двигателно отделение"><span>Двигателно отделение</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Фолиране"><span>Фолиране</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Не съм сигурен, искам оглед"><span>Не съм сигурен, искам оглед</span></label>
+            </div>
+            <p class="field__err" id="e-service"></p>
+          </div>
           <div class="field--wide quote" data-quote hidden>
             <p class="quote__demo" data-quote-demo hidden>Примерни цени за тест. Не са цените на студиото.</p>
             <p class="quote__label">Ориентировъчна цена</p>
+            <ul class="quote__lines" data-quote-lines></ul>
             <p class="quote__price" data-quote-price aria-live="polite"></p>
+            <p class="quote__why" data-quote-why></p>
             <p class="quote__note" data-quote-note></p>
           </div>
           <div class="field">
