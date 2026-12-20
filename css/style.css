@@ -271,6 +271,11 @@ body:not(.is-intro) .hero__skip { opacity: 0; visibility: hidden; pointer-events
 .story__img { display: block; width: 100%; max-width: 520px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; margin-bottom: 22px; background: var(--surface); }
 html.has-story .story__img { display: none; }
 html.is-phone .story { display: none; }
+html.is-phone .show { --stage-h: var(--stage-lock, max(100svh, 600px)); }
+html.is-phone .hero__word { top: calc(var(--nav-h) + var(--stage-h) * 0.045); }
+/* phones: the whole wordmark sits behind the car */
+html.is-phone .show__word--front { display: none; }
+html.is-phone .show__word .hero__word > span + span { visibility: visible; -webkit-text-stroke: 1.6px rgba(232, 237, 233, 0.92); color: rgba(232, 237, 233, 0.05); }
 @media (max-width: 760px) { html:not(.has-story) .story__ui { padding-top: 40px; gap: 56px; } }
 
 html.has-story .story__run { display: block; height: 290vh; }

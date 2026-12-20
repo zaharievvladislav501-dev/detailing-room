@@ -15,6 +15,15 @@ const phone = isMobile || window.matchMedia('(pointer: coarse) and (max-width: 1
 const storyOn = !reduced && !phone;
 // Phones: the car intro, then straight on to the services; the stages are left out.
 if (phone) document.documentElement.classList.add('is-phone');
+// Phones: the browser bars (address, translate) slide in and out while scrolling
+// and change the viewport height. The first screen keeps the height it opened
+// with, so the car never stretches; only turning the phone re-measures it.
+if (phone) {
+  const lockStage = () => document.documentElement.style.setProperty('--stage-lock', `${Math.max(window.innerHeight, 600)}px`);
+  let lockW = window.innerWidth;
+  lockStage();
+  window.addEventListener('resize', () => { if (window.innerWidth !== lockW) { lockW = window.innerWidth; lockStage(); } });
+}
 // Mobile URL bar show/hide must not re-measure every trigger mid-scroll.
 ScrollTrigger.config({ ignoreMobileResize: true });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
