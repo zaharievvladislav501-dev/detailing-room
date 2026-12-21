@@ -1,0 +1,10 @@
+node_modules/
+.hyperframes/
+blender/frames/
+blender/logs/
+blender/clips/
+blender/tests/
+assets/clips/
+renders/*.mp4
+audio/raw/
+assets/mix_check.wav
