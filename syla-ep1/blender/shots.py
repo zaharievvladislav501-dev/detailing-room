@@ -118,7 +118,7 @@ def sh08():  # Sarah CU: she turns: "Sorry... do I know you?" (14.2–16.4)
     rot(sa.neck, 1, (0, 0, 0)); rot(sa.neck, F(0.3), (0, 0, 8)); rot(sa.neck, F(1.6), (-4, 8, 12))
     face(sa, 1, 'normal', 'smile'); face(sa, F(0.25), 'narrow', 'neutral'); blinks(sa, F(0.8), n, 'narrow', 40)
     lipsync(sa, '06', F(0.25), rest='neutral')
-    mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(200))
+    mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(25))
     c = camera('Cam', 50, (-1.2, 10.8, 5.0), (3.6, 6.0, 4.6))
     c.data.dof.use_dof = True; c.data.dof.focus_object = sa.head; c.data.dof.aperture_fstop = 1.8
     cam_move(c, 1, n, (-1.3, 10.9, 5.0), (-0.8, 10.4, 4.95))
@@ -127,26 +127,26 @@ def sh08():  # Sarah CU: she turns: "Sorry... do I know you?" (14.2–16.4)
 def sh09():  # his reaction (16.4–18.0)
     sa = hall_cast(); n = F(1.6)
     sa.root.rotation_euler = (0, 0, math.radians(150))
-    mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(200)); idle(mc, 1, n)
+    mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(25)); idle(mc, 1, n)
     face(mc, 1, None, 'neutral'); face(mc, F(0.5), None, 'tense')
     rot(mc.neck, 1, (0, 0, 10)); rot(mc.neck, F(0.9), (-3, 8, 8)); rot(mc.neck, n, (-3, 8, 6))
-    c = camera('Cam', 50, (3.3, 5.4, 4.9), mc.head)
+    c = camera('Cam', 50, (1.4, 5.0, 4.9), mc.head)
     c.data.dof.use_dof = True; c.data.dof.focus_object = mc.head; c.data.dof.aperture_fstop = 1.8
-    cam_move(c, 1, n, (3.4, 5.2, 4.9), (3.1, 6.6, 4.9))
+    cam_move(c, 1, n, (1.4, 5.0, 4.9), (1.3, 5.9, 4.85))
     return n
 
 def sh10():  # he notices the group photo on the wall; rack focus to it (18.0–20.0)
     sa = hall_cast(); n = F(2.0)
     walk(sa, F(0.2), n, (3.6, 6, 0), (3.0, -2, 0), heading=0, stride=12)
-    mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(200))
-    rot(mc.root, 1, (0, 0, 200)); rot(mc.root, F(0.9), (0, 0, 268))
+    mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(25))
+    rot(mc.root, 1, (0, 0, 25)); rot(mc.root, F(0.9), (0, 0, -85))
     rot(mc.neck, 1, (0, 0, 0)); rot(mc.neck, F(0.7), (0, 0, 10))
-    c = camera('Cam', 50, (4.8, 10.6, 5.6), (-5.4, 11, 4.6))
+    c = camera('Cam', 35, (4.0, 15.5, 5.0), (-5.4, 8.5, 4.4))
     c.data.dof.use_dof = True; c.data.dof.aperture_fstop = 2.0
-    c.data.dof.focus_distance = 4.0; c.data.dof.keyframe_insert('focus_distance', frame=1)
-    c.data.dof.focus_distance = 4.0; c.data.dof.keyframe_insert('focus_distance', frame=F(0.9))
-    c.data.dof.focus_distance = 10.2; c.data.dof.keyframe_insert('focus_distance', frame=F(1.5))
-    cam_move(c, 1, n, (4.8, 10.6, 5.6), (4.3, 11.0, 5.2), (-5.4, 11, 4.6), (-5.4, 11, 4.6))
+    c.data.dof.focus_distance = 5.0; c.data.dof.keyframe_insert('focus_distance', frame=1)
+    c.data.dof.focus_distance = 5.0; c.data.dof.keyframe_insert('focus_distance', frame=F(0.9))
+    c.data.dof.focus_distance = 9.8; c.data.dof.keyframe_insert('focus_distance', frame=F(1.5))
+    cam_move(c, 1, n, (4.0, 15.5, 5.0), (3.6, 14.6, 4.9), (-5.4, 8.5, 4.4), (-5.4, 9.6, 4.5))
     return n
 
 # ============================================================ SCENE 3 — the forgotten photo
@@ -173,13 +173,13 @@ def sh11():  # slow push into the photograph to his blurred face (20.0–25.4)
 
 def sh13():  # his reaction: "What the hell...?" (25.4–28.8); the lights die at the end
     hall_cast(); n = F(3.4)
-    mc = make_mc(); mc.root.location = (-2.4, 11.0, 0); mc.root.rotation_euler = (0, 0, math.radians(-90)); idle(mc, 1, n)
+    mc = make_mc(); mc.root.location = (0.6, 11.0, 0); mc.root.rotation_euler = (0, 0, math.radians(-90)); idle(mc, 1, n)
     face(mc, 1, None, 'tense')
     lipsync(mc, '07', F(0.6), rest='tense')
     rot(mc.neck, 1, (0, 0, 0)); rot(mc.neck, F(0.5), (6, 0, 0)); rot(mc.neck, F(2.0), (-8, 0, 6)); rot(mc.neck, n, (-10, 0, 10))
-    c = camera('Cam', 50, (-4.6, 8.8, 3.4), mc.head)
+    c = camera('Cam', 50, (-3.6, 8.2, 4.4), mc.head)
     c.data.dof.use_dof = True; c.data.dof.focus_object = mc.head; c.data.dof.aperture_fstop = 1.8
-    cam_move(c, 1, n, (-4.6, 8.4, 3.3), (-4.4, 9.6, 3.7))
+    cam_move(c, 1, n, (-3.6, 8.0, 4.4), (-3.4, 8.9, 4.6))
     for o in bpy.data.objects:
         if o.name.startswith('cla') and o.type == 'LIGHT':
             o.data.energy = 700; o.data.keyframe_insert('energy', frame=F(2.6))
