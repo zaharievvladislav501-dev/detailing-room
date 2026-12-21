@@ -16,7 +16,7 @@ def sit(ch, f, seat_z=1.95):
 
 def phone_in_hand(ch):
     ph = box(f'{ch.name}_phone', (0.12, 0.5, 0.95), (-0.42, 0.0, -1.95), mat('phone', (0.02, 0.02, 0.02), rough=0.2), 0.05, ch.shR)
-    plane(f'{ch.name}_phonescr', 0.42, 0.85, (-0.49, 0.0, -1.95), emissive('phone_scr', (0.6, 0.8, 1.0), 2.0), ch.shR, rot=(math.radians(90), 0, math.radians(-90)))
+    plane(f'{ch.name}_phonescr', 0.42, 0.85, (-0.35, 0.0, -1.95), emissive('phone_scr', (0.6, 0.8, 1.0), 2.0), ch.shR, rot=(math.radians(90), 0, math.radians(90)))
     return ph
 
 def cam_move(c, f0, f1, p0, p1, t0=None, t1=None, interp='BEZIER'):
@@ -266,10 +266,10 @@ def sh20():  # the kid, closer and darker: "My brother disappeared yesterday..."
     face(kid, 1, 'worried', 'neutral'); lipsync(kid, '12', F(0.05), rest='neutral')
     rot(kid.neck, 1, (10, 0, -4)); rot(kid.neck, n, (14, 0, -8))
     for o in bpy.data.objects:
-        if o.name.startswith('cspot'): o.data.energy = 4000
+        if o.name.startswith('cspot') and o.type == 'LIGHT': o.data.energy = 4000
     c = camera('Cam', 45, (-11.4, -18.8, 4.4), kid.head)
     c.data.dof.use_dof = True; c.data.dof.focus_object = kid.head; c.data.dof.aperture_fstop = 1.6
-    cam_move(c, 1, n, (-11.8, -18.4, 4.4), (-10.8, -19.4, 4.2))
+    cam_move(c, 1, n, (-11.0, -19.6, 4.4), (-10.6, -19.9, 4.2))
     return n
 
 # ============================================================ SCENE 5 — the discovery
@@ -305,9 +305,9 @@ def sh24():  # pan across the monitors and push into his (48.6–51.2)
 def sh25():  # his face in the blue glow; the phone starts to ring (51.2–52.0)
     mc = room_mc(); n = F(0.8)
     face(mc, 1, None, 'tense'); rot(mc.neck, 1, (6, 0, 0)); rot(mc.neck, n, (2, 0, -10))
-    c = camera('Cam', 50, (0.3, 4.2, 4.9), mc.head)
+    c = camera('Cam', 50, (-4.2, 3.2, 4.8), mc.head)
     c.data.dof.use_dof = True; c.data.dof.focus_object = mc.head; c.data.dof.aperture_fstop = 1.8
-    cam_move(c, 1, n, (0.4, 4.4, 4.9), (0.2, 3.9, 4.85))
+    cam_move(c, 1, n, (-4.3, 3.3, 4.8), (-4.0, 3.0, 4.8))
     return n
 
 def sh26():  # he answers; the unknown voice (52.0–55.6)
@@ -315,9 +315,9 @@ def sh26():  # he answers; the unknown voice (52.0–55.6)
     phone_in_hand(mc); face(mc, 1, None, 'tense')
     rot(mc.shR, 1, (-35, 0, 6)); rot(mc.shR, F(0.5), (-8, 122, -6)); rot(mc.shR, n, (-8, 124, -6))
     rot(mc.neck, 1, (6, 0, -10)); rot(mc.neck, F(0.6), (0, -8, -14)); rot(mc.neck, n, (4, -8, -18))
-    c = camera('Cam', 50, (-3.4, 5.6, 4.6), mc.head)
+    c = camera('Cam', 50, (4.4, 2.6, 5.2), mc.head)
     c.data.dof.use_dof = True; c.data.dof.focus_object = mc.head; c.data.dof.aperture_fstop = 2.0
-    cam_move(c, 1, n, (-3.6, 5.8, 4.4), (-2.6, 4.6, 4.8))
+    cam_move(c, 1, n, (4.6, 2.8, 5.2), (3.8, 2.0, 5.0))
     return n
 
 def sh27():  # "Who is this?" (55.6–57.0)
@@ -334,7 +334,7 @@ def sh28():  # over his shoulder, push to his own monitor: "I'm the reason you s
     phone_in_hand(mc); rot(mc.shR, 1, (-8, 124, -6)); rot(mc.neck, 1, (-4, 0, 0))
     c = camera('Cam', 35, (1.6, -3.6, 5.4), (0, 6.3, 4.75))
     c.data.dof.use_dof = True; c.data.dof.focus_distance = 9.5; c.data.dof.aperture_fstop = 2.8
-    cam_move(c, 1, n, (1.8, -4.2, 5.4), (0.6, -0.6, 5.0))
+    cam_move(c, 1, n, (1.8, -4.2, 5.4), (1.3, 1.6, 5.4))
     return n
 
 # ============================================================ SCENE 6 — the double
@@ -359,9 +359,9 @@ def sh29():  # he lowers the phone and slowly turns around (59.9–61.8)
             o.data.energy = 0; o.data.keyframe_insert('energy', frame=1)
             o.data.energy = 0; o.data.keyframe_insert('energy', frame=F(1.2))
             o.data.energy = 4000; o.data.keyframe_insert('energy', frame=n)
-    c = camera('Cam', 30, (1.6, 4.8, 4.9), (0, -4.0, 4.0))
+    c = camera('Cam', 30, (-1.6, 4.0, 5.0), (0, -4.0, 4.0))
     c.data.dof.use_dof = True; c.data.dof.focus_object = mc.head; c.data.dof.aperture_fstop = 2.2
-    cam_move(c, 1, n, (1.7, 5.0, 4.9), (1.3, 4.2, 4.8))
+    cam_move(c, 1, n, (-1.7, 4.2, 5.0), (-1.3, 3.6, 4.9))
     return n
 
 def sh30():  # the reveal: the double in the doorway (61.8–63.4)
