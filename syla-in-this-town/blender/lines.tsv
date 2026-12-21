@@ -1,0 +1,29 @@
+n1	am_michael	0.95	Everybody in this town had a reputation.
+n2	am_michael	0.95	Some were rich. Some were popular. Some thought they were legends.
+n3	am_michael	0.9	But nobody knew what was coming.
+bf1	am_puck	1.1	Yo! You're finally here!
+p1	am_onyx	0.9	What's good?
+bf2	am_puck	1.1	Come on. I'll show you around.
+r1	am_eric	1.0	Wait... who's that guy?
+so1	am_santa	1.0	Welcome! What can I get you?
+p2	am_onyx	0.9	Whatever you got.
+k1	af_sky	1.05	Mom... I want that outfit.
+bf3	am_puck	1.1	Bro. You've been here for five minutes.
+g1	af_bella	1.0	Nice jacket. What does twenty-four mean?
+p3	am_onyx	0.9	Depends who's asking.
+g2	af_bella	1.0	I'm... asking?
+bf4	am_puck	1.1	Yeah, he does that.
+rg1	bm_lewis	1.0	Who does this guy think he is?
+r2	am_eric	1.0	That's the new guy.
+rg2	bm_lewis	1.0	Tell him this town already has a king.
+rg3	bm_lewis	1.1	Hey! I'm talking to you!
+p4	am_onyx	0.9	That's crazy.
+rg4	bm_lewis	1.0	You think you're better than everybody?
+p5	am_onyx	0.9	Nah.
+rg5	bm_lewis	1.0	Then what's so special about you?
+p6	am_onyx	0.85	Nothing.
+p7	am_onyx	0.9	That's the point.
+bf5	am_puck	1.1	Ha ha ha! He's done, bro!
+n4	am_michael	0.9	By the end of the day...
+n5	am_michael	0.95	Everybody wanted to know who he was.
+n6	am_michael	0.95	Everybody wanted to know what twenty-four meant.

@@ -1,0 +1,33 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #0b0b0c; }
+    #end-mark { position: absolute; left: 0; width: 1080px; top: 520px; text-align: center; }
+    #end-syla { width: 880px; display: block; margin: 0 auto; }
+    #end-24 { height: 230px; display: block; margin: 40px auto 0; }
+    #end-tag {
+      position: absolute; left: 0; width: 1080px; top: 1150px; text-align: center;
+      font-family: "Archivo Black", sans-serif; font-size: 48px; letter-spacing: 0.04em; color: #ffffff;
+    }
+    .end-w { display: inline-block; margin: 0 10px; }
+  </style>
+  <div id="root" data-composition-id="end" data-width="1080" data-height="1920">
+    <div id="end-mark" class="clip" data-start="0" data-duration="3.6" data-track-index="0">
+      <img id="end-syla" src="assets/logos/syla_wordmark.png" alt="SYLA" />
+      <img id="end-24" src="assets/logos/n24.png" alt="24" />
+    </div>
+    <div id="end-tag" class="clip" data-start="0" data-duration="3.6" data-track-index="1">
+      <span class="end-w" id="end-w1">NOT</span><span class="end-w" id="end-w2">EVERYONE</span><span class="end-w" id="end-w3">GETS</span><span class="end-w" id="end-w4">IT.</span>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // the logo lands on the impact
+    tl.fromTo("#end-syla", { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.16, ease: "power4.out" }, 0.02);
+    tl.fromTo("#end-mark", { x: -10 }, { x: 0, duration: 0.24, ease: "elastic.out(1.2, 0.3)" }, 0.12);
+    tl.fromTo("#end-24", { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2.6)" }, 0.45);
+    ["#end-w1", "#end-w2", "#end-w3", "#end-w4"].forEach((id, i) => {
+      tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.14, ease: "power3.out" }, 0.85 + i * 0.16);
+    });
+    window.__timelines["end"] = tl;
+  </script>
+</template>

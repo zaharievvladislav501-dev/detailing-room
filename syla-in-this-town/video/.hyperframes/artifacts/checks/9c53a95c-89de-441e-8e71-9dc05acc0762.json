@@ -1,0 +1,1457 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "missing_local_asset",
+        "severity": "error",
+        "message": "<video> element references local file(s) not found in the project: assets/shots/s22.mp4, assets/shots/s23.mp4, assets/shots/s24.mp4, assets/shots/s30.mp4, assets/shots/s31.mp4, assets/shots/s32.mp4, assets/shots/s33.mp4, assets/shots/s36.mp4, assets/shots/s37.mp4, assets/shots/s39.mp4, assets/shots/s40.mp4, assets/shots/s41.mp4, assets/shots/s43.mp4, assets/shots/s44.mp4, assets/shots/s46.mp4, assets/shots/s47.mp4. The renderer will silently skip these and produce a video with missing visuals.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/detailing-room/syla-in-this-town/video/index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add the missing files to the project directory, or update the src attributes to point to existing files. Captured asset filenames are unreliable. Verify against capture/contact-sheets/ and capture/extracted/asset-descriptions.md."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 4: assets/vo/n1.wav at 0.35-3.23s and assets/vo/n2.wav at 3.22-7.17s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 100 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/detailing-room/syla-in-this-town/video/compositions/captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 4
+  },
+  "runtime": {
+    "ok": false,
+    "errorCount": 36,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s23.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 30,
+        "url": "http://127.0.0.1:35071/assets/shots/s23.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s31.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 36.667,
+        "url": "http://127.0.0.1:35071/assets/shots/s31.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s37.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 43.333,
+        "url": "http://127.0.0.1:35071/assets/shots/s37.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s43.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 50,
+        "url": "http://127.0.0.1:35071/assets/shots/s43.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s22.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 27.25,
+        "url": "http://127.0.0.1:35071/assets/shots/s22.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s23.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 29.5,
+        "url": "http://127.0.0.1:35071/assets/shots/s23.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s24.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 32.25,
+        "url": "http://127.0.0.1:35071/assets/shots/s24.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s30.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 34.375,
+        "url": "http://127.0.0.1:35071/assets/shots/s30.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s31.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 36.5,
+        "url": "http://127.0.0.1:35071/assets/shots/s31.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s32.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 38.75,
+        "url": "http://127.0.0.1:35071/assets/shots/s32.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s33.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 39.75,
+        "url": "http://127.0.0.1:35071/assets/shots/s33.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s36.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 41.125,
+        "url": "http://127.0.0.1:35071/assets/shots/s36.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s37.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 43.25,
+        "url": "http://127.0.0.1:35071/assets/shots/s37.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s39.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 44.75,
+        "url": "http://127.0.0.1:35071/assets/shots/s39.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s40.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 46.625,
+        "url": "http://127.0.0.1:35071/assets/shots/s40.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s41.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 48.25,
+        "url": "http://127.0.0.1:35071/assets/shots/s41.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s43.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 49.75,
+        "url": "http://127.0.0.1:35071/assets/shots/s43.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s44.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 50.875,
+        "url": "http://127.0.0.1:35071/assets/shots/s44.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s46.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 52.25,
+        "url": "http://127.0.0.1:35071/assets/shots/s46.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s47.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 55.25,
+        "url": "http://127.0.0.1:35071/assets/shots/s47.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s22.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 26.966,
+        "timeRange": [
+          26.966,
+          29.326
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s22.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s23.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 29.663,
+        "timeRange": [
+          29.663,
+          32.36
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s23.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s24.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 29.663,
+        "timeRange": [
+          29.663,
+          32.36
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s24.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s30.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 32.697,
+        "timeRange": [
+          32.697,
+          35.056
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s30.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s31.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 35.393,
+        "timeRange": [
+          35.393,
+          37.753
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s31.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s32.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 38.09,
+        "timeRange": [
+          38.09,
+          40.449
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s32.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s33.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 40.787,
+        "timeRange": [
+          40.787,
+          43.146
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s33.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s36.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 40.787,
+        "timeRange": [
+          40.787,
+          43.146
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s36.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s37.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 43.483,
+        "timeRange": [
+          43.483,
+          45.843
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s37.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s39.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 43.483,
+        "timeRange": [
+          43.483,
+          45.843
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s39.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s40.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 46.18,
+        "timeRange": [
+          46.18,
+          48.539
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s40.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s41.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 48.876,
+        "timeRange": [
+          48.876,
+          51.236
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s41.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s43.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 48.876,
+        "timeRange": [
+          48.876,
+          51.236
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s43.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s44.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 48.876,
+        "timeRange": [
+          48.876,
+          51.236
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s44.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s46.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 51.573,
+        "timeRange": [
+          51.573,
+          53.933
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s46.mp4"
+      },
+      {
+        "code": "http_error",
+        "severity": "error",
+        "message": "404 loading assets/shots/s47.mp4",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "60.0",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "time": 54.27,
+        "timeRange": [
+          54.27,
+          56.629
+        ],
+        "url": "http://127.0.0.1:35071/assets/shots/s47.mp4"
+      }
+    ]
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 3,
+    "warningCount": 1,
+    "infoCount": 7,
+    "findings": [
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 3.333,
+        "selector": "#cap-7 > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 383.49,
+          "top": 1055.28,
+          "right": 696.51,
+          "bottom": 1210.49,
+          "width": 313.02,
+          "height": 155.21
+        },
+        "containerSelector": "#v-s02",
+        "text": "Some",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 3.29,
+          "end": 3.563
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/captions.html",
+        "bbox": {
+          "x": 383.49,
+          "y": 1055.28,
+          "width": 313.02,
+          "height": 155.21
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 16.667,
+        "selector": "#cap-25 > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 340.68,
+          "top": 1038.25,
+          "right": 739.32,
+          "bottom": 1215.36,
+          "width": 398.64,
+          "height": 177.11
+        },
+        "containerSelector": "#v-s12",
+        "text": "You're",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 16.643,
+          "end": 16.781000000000002
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/captions.html",
+        "bbox": {
+          "x": 340.68,
+          "y": 1038.25,
+          "width": 398.64,
+          "height": 177.11
+        },
+        "firstSeen": 16.667,
+        "lastSeen": 16.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          16.667
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 30,
+        "selector": "#cap-55 > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 400.86,
+          "top": 1036,
+          "right": 679.13,
+          "bottom": 1216,
+          "width": 278.27,
+          "height": 180
+        },
+        "containerSelector": "#v-s23",
+        "text": "Nice",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 29.745,
+          "end": 30.113
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/captions.html",
+        "bbox": {
+          "x": 400.86,
+          "y": 1036,
+          "width": 278.27,
+          "height": 180
+        },
+        "firstSeen": 30,
+        "lastSeen": 30,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          30
+        ]
+      },
+      {
+        "selector": "#end-tag",
+        "dataAttributes": {
+          "data-start": "0",
+          "data-duration": "3.6",
+          "data-track-index": "1"
+        },
+        "sourceFile": "compositions/end.html",
+        "bbox": {
+          "x": 82.34,
+          "y": 1150,
+          "width": 915.32,
+          "height": 67
+        },
+        "time": 59.967,
+        "rect": {
+          "left": 82.34,
+          "top": 1150,
+          "right": 997.66,
+          "bottom": 1217,
+          "width": 915.32,
+          "height": 67
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "NOT EVERYONE GETS IT.",
+        "message": "<div> \"NOT EVERYONE GETS IT.\" is outside the safe area: TikTok (left and right edges), YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 59.967,
+        "lastSeen": 59.967,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          59.967
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 3.333,
+        "selector": "#v-s02",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-hf-render-id": "v-s02",
+          "data-start": "3.2",
+          "data-duration": "1.11",
+          "data-media-start": "0.0",
+          "data-track-index": "0",
+          "data-end": "4.3100000000000005",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 3.333,
+        "lastSeen": 3.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          3.333
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 16.667,
+        "selector": "#v-s12",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-hf-render-id": "v-s12",
+          "data-start": "15.93",
+          "data-duration": "1.6",
+          "data-media-start": "0.25",
+          "data-track-index": "0",
+          "data-end": "17.53",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 16.667,
+        "lastSeen": 16.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          16.667
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 30,
+        "selector": "#v-s23",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-hf-render-id": "v-s23",
+          "data-start": "29.33",
+          "data-duration": "2.9",
+          "data-media-start": "0.0",
+          "data-track-index": "0",
+          "data-end": "32.23",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 30,
+        "lastSeen": 30,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          30
+        ]
+      },
+      {
+        "code": "video_alpha_unread",
+        "severity": "info",
+        "time": 30,
+        "selector": "#v-s23",
+        "message": "Could not read this video's frame alpha (no frame was decoded at this time), so text under it was judged as if the video were opaque.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "v-s23",
+          "data-start": "29.33",
+          "data-duration": "2.9",
+          "data-media-start": "0.0",
+          "data-track-index": "0",
+          "data-end": "32.23",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 30,
+        "lastSeen": 30,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          30
+        ]
+      },
+      {
+        "code": "video_alpha_unread",
+        "severity": "info",
+        "time": 36.667,
+        "selector": "#v-s31",
+        "message": "Could not read this video's frame alpha (no frame was decoded at this time), so text under it was judged as if the video were opaque.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "v-s31",
+          "data-start": "36.43",
+          "data-duration": "2.3",
+          "data-media-start": "0.25",
+          "data-track-index": "0",
+          "data-end": "38.73",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 36.667,
+        "lastSeen": 36.667,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          36.667
+        ]
+      },
+      {
+        "code": "video_alpha_unread",
+        "severity": "info",
+        "time": 43.333,
+        "selector": "#v-s37",
+        "message": "Could not read this video's frame alpha (no frame was decoded at this time), so text under it was judged as if the video were opaque.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "v-s37",
+          "data-start": "43.23",
+          "data-duration": "1.5",
+          "data-media-start": "0.0",
+          "data-track-index": "0",
+          "data-end": "44.73",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 43.333,
+        "lastSeen": 43.333,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          43.333
+        ]
+      },
+      {
+        "code": "video_alpha_unread",
+        "severity": "info",
+        "time": 50,
+        "selector": "#v-s43",
+        "message": "Could not read this video's frame alpha (no frame was decoded at this time), so text under it was judged as if the video were opaque.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "dataAttributes": {
+          "data-hf-render-id": "v-s43",
+          "data-start": "49.63",
+          "data-duration": "1.2",
+          "data-media-start": "0.0",
+          "data-track-index": "0",
+          "data-end": "50.830000000000005",
+          "data-has-audio": "false",
+          "data-hf-authored-opacity": ""
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 50,
+        "lastSeen": 50,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          50
+        ]
+      }
+    ],
+    "duration": 60,
+    "samples": [
+      3.333,
+      10,
+      16.667,
+      23.333,
+      30,
+      36.667,
+      43.333,
+      50,
+      56.667,
+      59.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 11,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      3.333,
+      16.667,
+      30,
+      43.333,
+      56.667
+    ],
+    "checked": 3,
+    "passed": 3
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 480
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "audio_clip_silent",
+        "severity": "warning",
+        "message": "assets/sfx/riser.mp3 is silent for the whole part this clip plays (4.83-10.03 s of the file).",
+        "selector": "#sfx-7-riser",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 51.35,
+        "timeRange": [
+          51.35,
+          56.550000000000004
+        ],
+        "fixHint": "Check the file has sound there, or move data-media-start to where it does."
+      }
+    ]
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

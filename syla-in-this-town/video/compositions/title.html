@@ -1,0 +1,39 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    #title-block {
+      position: absolute; left: 0; width: 1080px; top: 330px;
+      text-align: center; font-family: "Archivo Black", sans-serif; color: #ffffff;
+    }
+    #title-ep {
+      display: inline-block; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 40px;
+      letter-spacing: 0.14em; color: #111111; background: #ffd23f; padding: 10px 26px 8px;
+      border: 6px solid #111111; border-radius: 18px;
+    }
+    .title-line {
+      display: block; line-height: 1.02; -webkit-text-stroke: 18px #111111; paint-order: stroke fill;
+      text-shadow: 0 10px 0 rgba(0, 0, 0, 0.35);
+    }
+    #title-l1 { font-size: 90px; margin-top: 26px; }
+    #title-l2 { font-size: 90px; }
+    #title-24 { display: block; margin: 18px auto 0; height: 250px; filter: drop-shadow(0 0 0 #111) drop-shadow(8px 8px 0 #111111) drop-shadow(-4px -4px 0 #111111) drop-shadow(4px -4px 0 #111111) drop-shadow(-4px 4px 0 #111111); }
+  </style>
+  <div id="root" data-composition-id="title" data-width="1080" data-height="1920">
+    <div id="title-block" class="clip" data-start="0" data-duration="3.0" data-track-index="0">
+      <div id="title-in">
+        <span id="title-ep">EPISODE 1</span>
+        <span id="title-l1" class="title-line" data-var-text="titleLine1">IN THIS TOWN,</span>
+        <span id="title-l2" class="title-line" data-var-text="titleLine2">EVERYBODY KNOWS</span>
+        <img id="title-24" src="assets/logos/n24.png" alt="24" />
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // frame 0 is the thumbnail: everything readable at once, then a settle
+    tl.fromTo("#title-in", { scale: 1.08 }, { scale: 1, duration: 0.6, ease: "power3.out" }, 0);
+    tl.fromTo("#title-24", { scale: 0.86, rotation: -6 }, { scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.2)" }, 0.05);
+    tl.to("#title-in", { y: -160, opacity: 0, duration: 0.3, ease: "power2.in" }, 2.62);
+    window.__timelines["title"] = tl;
+  </script>
+</template>

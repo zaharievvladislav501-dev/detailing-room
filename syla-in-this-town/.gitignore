@@ -1,0 +1,7 @@
+renders/
+video/assets/shots/
+video/node_modules/
+video/renders/
+video/snapshots/
+__pycache__/
+*.mp4
