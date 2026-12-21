@@ -5,3 +5,6 @@ video/renders/
 video/snapshots/
 __pycache__/
 *.mp4
+video/.hyperframes/artifacts/
+video/.hyperframes/cache/
+video/.hyperframes/preview/
