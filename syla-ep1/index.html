@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #bg { position: absolute; inset: 0; background: #000; }
+      .shot { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="70.0" data-width="1080" data-height="1920">
+      <div id="bg"></div>
+      <video id="v-sh01" class="clip shot" data-start="0.0" data-duration="2.6" data-track-index="0" src="assets/clips/sh01.mp4" muted playsinline></video>
+      <video id="v-sh02" class="clip shot" data-start="2.6" data-duration="2.2" data-track-index="0" src="assets/clips/sh02.mp4" muted playsinline></video>
+      <video id="v-sh03" class="clip shot" data-start="4.8" data-duration="2.9" data-track-index="0" src="assets/clips/sh03.mp4" muted playsinline></video>
+      <video id="v-sh04" class="clip shot" data-start="7.7" data-duration="1.2" data-track-index="0" src="assets/clips/sh04.mp4" muted playsinline></video>
+      <video id="v-sh05" class="clip shot" data-start="8.9" data-duration="1.1" data-track-index="0" src="assets/clips/sh05.mp4" muted playsinline></video>
+      <video id="v-sh06" class="clip shot" data-start="10.0" data-duration="1.4" data-track-index="0" src="assets/clips/sh06.mp4" muted playsinline></video>
+      <video id="v-sh07" class="clip shot" data-start="11.4" data-duration="2.8" data-track-index="0" src="assets/clips/sh07.mp4" muted playsinline></video>
+      <video id="v-sh08" class="clip shot" data-start="14.2" data-duration="2.2" data-track-index="0" src="assets/clips/sh08.mp4" muted playsinline></video>
+      <video id="v-sh09" class="clip shot" data-start="16.4" data-duration="1.6" data-track-index="0" src="assets/clips/sh09.mp4" muted playsinline></video>
+      <video id="v-sh10" class="clip shot" data-start="18.0" data-duration="2.0" data-track-index="0" src="assets/clips/sh10.mp4" muted playsinline></video>
+      <video id="v-sh11" class="clip shot" data-start="20.0" data-duration="5.4" data-track-index="0" src="assets/clips/sh11.mp4" muted playsinline></video>
+      <video id="v-sh13" class="clip shot" data-start="25.4" data-duration="3.4" data-track-index="0" src="assets/clips/sh13.mp4" muted playsinline></video>
+      <video id="v-sh14" class="clip shot" data-start="28.8" data-duration="1.6" data-track-index="0" src="assets/clips/sh14.mp4" muted playsinline></video>
+      <video id="v-sh15" class="clip shot" data-start="30.4" data-duration="2.0" data-track-index="0" src="assets/clips/sh15.mp4" muted playsinline></video>
+      <video id="v-sh16" class="clip shot" data-start="32.4" data-duration="2.4" data-track-index="0" src="assets/clips/sh16.mp4" muted playsinline></video>
+      <video id="v-sh17" class="clip shot" data-start="34.8" data-duration="1.1" data-track-index="0" src="assets/clips/sh17.mp4" muted playsinline></video>
+      <video id="v-sh18" class="clip shot" data-start="35.9" data-duration="2.7" data-track-index="0" src="assets/clips/sh18.mp4" muted playsinline></video>
+      <video id="v-sh19" class="clip shot" data-start="38.6" data-duration="1.9" data-track-index="0" src="assets/clips/sh19.mp4" muted playsinline></video>
+      <video id="v-sh20" class="clip shot" data-start="40.5" data-duration="1.8" data-track-index="0" src="assets/clips/sh20.mp4" muted playsinline></video>
+      <video id="v-sh22" class="clip shot" data-start="44.3" data-duration="2.0" data-track-index="0" src="assets/clips/sh22.mp4" muted playsinline></video>
+      <video id="v-sh23" class="clip shot" data-start="46.3" data-duration="2.3" data-track-index="0" src="assets/clips/sh23.mp4" muted playsinline></video>
+      <video id="v-sh24" class="clip shot" data-start="48.6" data-duration="2.6" data-track-index="0" src="assets/clips/sh24.mp4" muted playsinline></video>
+      <video id="v-sh25" class="clip shot" data-start="51.2" data-duration="0.8" data-track-index="0" src="assets/clips/sh25.mp4" muted playsinline></video>
+      <video id="v-sh26" class="clip shot" data-start="52.0" data-duration="3.6" data-track-index="0" src="assets/clips/sh26.mp4" muted playsinline></video>
+      <video id="v-sh27" class="clip shot" data-start="55.6" data-duration="1.4" data-track-index="0" src="assets/clips/sh27.mp4" muted playsinline></video>
+      <video id="v-sh28" class="clip shot" data-start="57.0" data-duration="2.9" data-track-index="0" src="assets/clips/sh28.mp4" muted playsinline></video>
+      <video id="v-sh29" class="clip shot" data-start="59.9" data-duration="1.9" data-track-index="0" src="assets/clips/sh29.mp4" muted playsinline></video>
+      <video id="v-sh30" class="clip shot" data-start="61.8" data-duration="1.6" data-track-index="0" src="assets/clips/sh30.mp4" muted playsinline></video>
+      <video id="v-sh31" class="clip shot" data-start="63.4" data-duration="1.6" data-track-index="0" src="assets/clips/sh31.mp4" muted playsinline></video>
+      <video id="v-sh32" class="clip shot" data-start="65.0" data-duration="1.6" data-track-index="0" src="assets/clips/sh32.mp4" muted playsinline></video>
+      <div id="title" data-composition-id="title" data-composition-src="compositions/title.html" data-start="0.0" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:10"></div>
+      <div id="clock" data-composition-id="clock" data-composition-src="compositions/clock.html" data-start="42.3" data-duration="2.0" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:5"></div>
+      <div id="phone" data-composition-id="phone" data-composition-src="compositions/phone.html" data-start="51.3" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:10"></div>
+      <div id="flip" data-composition-id="flip" data-composition-src="compositions/flip.html" data-start="66.6" data-duration="0.8" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:5"></div>
+      <div id="endcard" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="67.4" data-duration="2.6" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:5"></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="70.0" data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index:20"></div>
+      <audio id="a-voice" class="clip" data-start="0" data-duration="70.0" data-track-index="3" data-volume="1" src="assets/voice.wav"></audio>
+      <audio id="a-music" class="clip" data-start="0" data-duration="70.0" data-track-index="4" data-volume="1" data-timeline-role="music" src="assets/music.wav"></audio>
+      <audio id="a-sfx" class="clip" data-start="0" data-duration="70.0" data-track-index="5" data-volume="1" src="assets/sfx.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

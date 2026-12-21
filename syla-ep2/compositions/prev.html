@@ -1,0 +1,23 @@
+<template>
+  <style>
+    @font-face { font-family: "Marker"; src: url("assets/fonts/permanent-marker-latin-400-normal.ttf"); }
+    @font-face { font-family: "MontBlack"; src: url("assets/fonts/montserrat-latin-900-normal.ttf"); }
+    @font-face { font-family: "AntonX"; src: url("assets/fonts/anton-latin-400-normal.ttf"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #pv { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-family: "MontBlack", sans-serif;
+          font-size: 34px; letter-spacing: 0.42em; color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; }
+    #pv-dot { display: inline-block; width: 20px; height: 20px; border-radius: 10px; background: #ff2020; margin-right: 18px; }
+    .lb { position: absolute; left: 0; right: 0; height: 130px; background: #000; }
+  </style>
+  <div id="root" data-composition-id="prev" data-width="1080" data-height="1920">
+    <div class="lb" style="top:0"></div><div class="lb" style="bottom:0"></div>
+    <div id="pv"><span id="pv-dot"></span>PREVIOUSLY</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#pv", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.05);
+    tl.to("#pv-dot", { opacity: 0.1, duration: 0.05 }, 0.6); tl.to("#pv-dot", { opacity: 1, duration: 0.05 }, 1.0);
+    tl.to("#pv", { opacity: 0, duration: 0.15 }, 1.4);
+    window.__timelines["prev"] = tl;
+  </script>
+</template>

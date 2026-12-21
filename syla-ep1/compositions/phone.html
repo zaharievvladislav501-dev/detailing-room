@@ -1,0 +1,36 @@
+<template>
+  <style>
+    @font-face { font-family: "Marker"; src: url("assets/fonts/permanent-marker-latin-400-normal.ttf"); }
+    @font-face { font-family: "MontBlack"; src: url("assets/fonts/montserrat-latin-900-normal.ttf"); }
+    @font-face { font-family: "AntonX"; src: url("assets/fonts/anton-latin-400-normal.ttf"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #ph-card { position: absolute; left: 130px; right: 130px; top: 330px; height: 230px; border-radius: 48px;
+               background: rgba(18,22,30,0.86); box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(255,255,255,0.08);
+               display: flex; align-items: center; padding: 0 40px; gap: 30px; }
+    #ph-av { width: 120px; height: 120px; border-radius: 60px; background: #2b3340; color: #9aa6b8; font-family: "MontBlack", sans-serif;
+             font-size: 64px; display: flex; align-items: center; justify-content: center; }
+    #ph-txt { flex: 1; }
+    #ph-name { font-family: "MontBlack", sans-serif; font-size: 46px; color: #fff; }
+    #ph-sub { font-family: "Inter", sans-serif; font-size: 32px; color: #9aa6b8; margin-top: 6px; }
+    .ph-btn { width: 96px; height: 96px; border-radius: 48px; display: flex; align-items: center; justify-content: center; }
+    #ph-no { background: #e3262f; } #ph-yes { background: #24c45a; }
+    .ph-btn svg { width: 46px; height: 46px; fill: #fff; }
+  </style>
+  <div id="root" data-composition-id="phone" data-width="1080" data-height="1920">
+    <div id="ph-card">
+      <div id="ph-av">?</div>
+      <div id="ph-txt"><div id="ph-name">Unknown</div><div id="ph-sub">calling...</div></div>
+      <div id="ph-no" class="ph-btn"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 010-1.36C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.72c.18.18.29.44.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 00-2.67-1.85.996.996 0 01-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></div>
+      <div id="ph-yes" class="ph-btn"><svg viewBox="0 0 24 24"><path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1.02 1.02 0 00-1.02.24l-2.2 2.2a15.045 15.045 0 01-6.59-6.59l2.2-2.21a.96.96 0 00.25-1A11.36 11.36 0 018.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1z"/></svg></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ph-card", { y: -260, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "power3.out" }, 0);
+    tl.fromTo("#ph-yes", { scale: 1 }, { scale: 1.12, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.3);
+    tl.fromTo("#ph-sub", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 0);
+    tl.set("#ph-sub", { textContent: "connected 0:00" }, 0.95);
+    tl.to("#ph-card", { y: -260, opacity: 0, duration: 0.3, ease: "power2.in" }, 1.18);
+    window.__timelines["phone"] = tl;
+  </script>
+</template>
