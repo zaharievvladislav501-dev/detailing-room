@@ -202,7 +202,7 @@ f'''    <div class="bg"></div>
       tl.set("#flip-b", { x: s * 0.2, skewX: s * 0.05 }, t);
       tl.set("#flip-s1", { opacity: 1, y: s }, t); tl.set("#flip-s2", { opacity: 1, y: -s * 1.4 }, t);
     });
-    tl.set("#flip-flash", { opacity: 0.85 }, 0.3); tl.set("#flip-flash", { opacity: 0 }, 0.34);
+    tl.set("#flip-flash", { opacity: 0.45 }, 0.3); tl.set("#flip-flash", { opacity: 0 }, 0.34);
     tl.set("#flip-flash", { opacity: 0.4, background: "#000" }, 0.72);
     tl.set("#flip-flash", { opacity: 1, background: "#000" }, 0.76);'''))
 
@@ -236,8 +236,8 @@ open(f'{ROOT}/compositions/endcard.html', 'w').write(scene('endcard', '''    #ec
                background: radial-gradient(ellipse at 50% 50%, rgba(160,0,0,0.35) 0%, rgba(0,0,0,0) 65%); }
     #ec-a { position: absolute; left: 100px; right: 100px; top: 660px; text-align: center; font-family: "AntonX", sans-serif;
             font-size: 92px; letter-spacing: 0.12em; color: #f2f2f2; }
-    #ec-b { position: absolute; left: 130px; right: 130px; top: 830px; text-align: center; font-family: "Marker", sans-serif;
-            font-size: 84px; line-height: 1.02; color: #e8141b; transform: rotate(-2deg); text-shadow: 0 0 36px rgba(255,0,0,0.5); }
+    #ec-b { position: absolute; left: 160px; right: 160px; top: 830px; text-align: center; font-family: "Marker", sans-serif;
+            font-size: 76px; line-height: 1.02; color: #e8141b; transform: rotate(-2deg); text-shadow: 0 0 36px rgba(255,0,0,0.5); }
     #ec-c { position: absolute; left: 0; right: 0; top: 1160px; text-align: center; font-family: "MontBlack", sans-serif;
             font-size: 26px; letter-spacing: 0.45em; color: rgba(255,255,255,0.55); }''',
 '''    <div id="ec-bg"></div>

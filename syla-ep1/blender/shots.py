@@ -368,9 +368,9 @@ def sh30():  # the reveal: the double in the doorway (61.8–63.4)
     mc, d = room_double(); n = F(1.6)
     mc.root.rotation_euler = (0, 0, 0)
     face(d, 1, 'cold', 'neutral'); rot(d.neck, 1, (0, 0, 0)); rot(d.neck, n, (0, 8, 0))
-    c = camera('Cam', 40, (2.4, 3.0, 4.3), d.head)
+    c = camera("Cam", 40, (3.4, 3.4, 5.2), d.head)
     c.data.dof.use_dof = True; c.data.dof.focus_object = d.head; c.data.dof.aperture_fstop = 2.0
-    cam_move(c, 1, n, (2.5, 3.4, 4.3), (1.9, 1.2, 4.4))
+    cam_move(c, 1, n, (3.4, 3.4, 5.2), (3.0, 1.8, 5.0))
     return n
 
 def sh31():  # "Who the hell are you?" (63.4–65.0)
