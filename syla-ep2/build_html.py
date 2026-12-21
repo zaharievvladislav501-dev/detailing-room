@@ -22,7 +22,7 @@ CAP = {  # display text per line, chunks split with " | ", *word* = red emphasis
 WHO = {'07': 'RECORDING // 24-A'}
 WEIGHT = {}
 # on-screen words nobody says, shown in the caption style (start, end, text)
-TAGS = [(5.75, 6.95, '*8:24*'), (47.35, 49.35, '*SUBJECT* *24*')]
+TAGS = [(5.75, 6.95, '*8:24*')]
 
 def speech_span(n):
     w = wave.open(f'{ROOT}/assets/vo/{n}.wav'); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768
@@ -124,12 +124,12 @@ open(f'{ROOT}/compositions/prev.html', 'w').write(scene('prev', '''    #pv { pos
     tl.to("#pv", { opacity: 0, duration: 0.15 }, 1.4);'''))
 
 # ---------------- title (1.6–4.4)
-open(f'{ROOT}/compositions/title.html', 'w').write(scene('title', '''    #t-wrap { position: absolute; left: 140px; right: 140px; top: 300px; text-align: center; }
+open(f'{ROOT}/compositions/title.html', 'w').write(scene('title', '''    #t-wrap { position: absolute; left: 140px; right: 140px; top: 80px; text-align: center; }
     #t-ep { font-family: "MontBlack", sans-serif; font-size: 30px; letter-spacing: 0.4em; color: #fff;
             -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
-    #t-a { font-family: "Marker", sans-serif; font-size: 70px; color: #fff; line-height: 1; margin-top: 16px;
+    #t-a { font-family: "Marker", sans-serif; font-size: 58px; color: #fff; line-height: 1; margin-top: 16px;
            -webkit-text-stroke: 7px #000; paint-order: stroke fill; transform: rotate(-3deg); }
-    #t-b { font-family: "Marker", sans-serif; font-size: 92px; color: #e8141b; line-height: 0.95; margin-top: 10px;
+    #t-b { font-family: "Marker", sans-serif; font-size: 80px; color: #e8141b; line-height: 0.95; margin-top: 10px;
            -webkit-text-stroke: 9px #000; paint-order: stroke fill; transform: rotate(-3deg);
            text-shadow: 0 0 40px rgba(255,0,0,0.45); }''',
 '''    <div id="t-wrap">
