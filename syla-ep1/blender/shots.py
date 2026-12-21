@@ -114,14 +114,14 @@ def sh07():  # hallway: he walks toward Sarah at her locker: "Hey, Sarah." (11.4
 def sh08():  # Sarah CU: she turns: "Sorry... do I know you?" (14.2–16.4)
     sa = hall_cast(); n = F(2.2)
     idle(sa, 1, n)
-    rot(sa.root, 1, (0, 0, 90)); rot(sa.root, F(0.35), (0, 0, 150))
-    rot(sa.neck, 1, (0, 0, 0)); rot(sa.neck, F(0.3), (0, 0, 18)); rot(sa.neck, F(1.6), (-4, 10, 18))
+    rot(sa.root, 1, (0, 0, 120)); rot(sa.root, F(0.35), (0, 0, 205))
+    rot(sa.neck, 1, (0, 0, 0)); rot(sa.neck, F(0.3), (0, 0, 8)); rot(sa.neck, F(1.6), (-4, 8, 12))
     face(sa, 1, 'normal', 'smile'); face(sa, F(0.25), 'narrow', 'neutral'); blinks(sa, F(0.8), n, 'narrow', 40)
     lipsync(sa, '06', F(0.25), rest='neutral')
     mc = make_mc(); mc.root.location = (1.0, 11.5, 0); mc.root.rotation_euler = (0, 0, math.radians(200))
-    c = camera('Cam', 50, (0.4, 8.4, 5.0), sa.head)
+    c = camera('Cam', 50, (-1.2, 10.8, 5.0), (3.6, 6.0, 4.6))
     c.data.dof.use_dof = True; c.data.dof.focus_object = sa.head; c.data.dof.aperture_fstop = 1.8
-    cam_move(c, 1, n, (0.3, 8.8, 5.0), (0.8, 8.0, 4.95))
+    cam_move(c, 1, n, (-1.3, 10.9, 5.0), (-0.8, 10.4, 4.95))
     return n
 
 def sh09():  # his reaction (16.4–18.0)
