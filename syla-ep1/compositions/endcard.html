@@ -1,0 +1,31 @@
+<template>
+  <style>
+    @font-face { font-family: "Marker"; src: url("assets/fonts/permanent-marker-latin-400-normal.ttf"); }
+    @font-face { font-family: "MontBlack"; src: url("assets/fonts/montserrat-latin-900-normal.ttf"); }
+    @font-face { font-family: "AntonX"; src: url("assets/fonts/anton-latin-400-normal.ttf"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #ec-bg { position: absolute; inset: 0; background: #000; }
+    #ec-glow { position: absolute; left: -200px; right: -200px; top: 700px; height: 600px;
+               background: radial-gradient(ellipse at 50% 50%, rgba(160,0,0,0.35) 0%, rgba(0,0,0,0) 65%); }
+    #ec-a { position: absolute; left: 100px; right: 100px; top: 660px; text-align: center; font-family: "AntonX", sans-serif;
+            font-size: 92px; letter-spacing: 0.12em; color: #f2f2f2; }
+    #ec-b { position: absolute; left: 130px; right: 130px; top: 830px; text-align: center; font-family: "Marker", sans-serif;
+            font-size: 84px; line-height: 1.02; color: #e8141b; transform: rotate(-2deg); text-shadow: 0 0 36px rgba(255,0,0,0.5); }
+    #ec-c { position: absolute; left: 0; right: 0; top: 1160px; text-align: center; font-family: "MontBlack", sans-serif;
+            font-size: 26px; letter-spacing: 0.45em; color: rgba(255,255,255,0.55); }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1080" data-height="1920">
+    <div id="ec-bg"></div>
+    <div id="ec-glow"></div>
+    <div id="ec-a">EPISODE TWO...</div>
+    <div id="ec-b">DON'T TRUST YOUR<br/>BEST FRIEND.</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ec-a", { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power2.out" }, 0.15);
+    tl.fromTo("#ec-glow", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.55);
+    tl.fromTo("#ec-b", { opacity: 0, scale: 1.35, rotation: -2 }, { opacity: 1, scale: 1, rotation: -2, duration: 0.16, ease: "power4.out" }, 0.55);
+    [[0.73, 8], [0.77, -10], [0.81, 6], [0.85, 0]].forEach(([t, x]) => tl.set("#ec-b", { x: x }, t));
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>

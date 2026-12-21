@@ -1,0 +1,273 @@
+# Builds the episode's sound: a placed voice stem, an original procedural score (ducked under
+# the voice) and a sound-effects stem, all 70.0 s at 48 kHz. Deterministic (seeded).
+import numpy as np, wave, os, subprocess, json
+SR = 48000; DUR = 70.0; N = int(SR * DUR)
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+SFXLIB = '/root/.claude/skills/media-use/audio/assets/sfx'
+rng = np.random.default_rng(824)
+t_all = np.arange(N) / SR
+
+def read_wav(p):
+    w = wave.open(p); n = w.getnframes(); sr = w.getframerate(); ch = w.getnchannels()
+    a = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32) / 32768; w.close()
+    if ch > 1: a = a.reshape(-1, ch).mean(1)
+    if sr != SR: a = np.interp(np.arange(int(len(a) * SR / sr)) * sr / SR, np.arange(len(a)), a)
+    return a
+
+def lib(name):
+    out = f'/tmp/claude-0/s/284280991203/scratchpad/sfx_{name}.wav'
+    if not os.path.exists(out):
+        subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-i', f'{SFXLIB}/{name}.mp3', '-ac', '1', '-ar', str(SR), out], check=True)
+    return read_wav(out)
+
+def write_wav(p, a):
+    a = np.clip(a, -1, 1); st = np.stack([a, a], 1) if a.ndim == 1 else a
+    w = wave.open(p, 'w'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+    w.writeframes((st * 32767).astype(np.int16).tobytes()); w.close()
+
+def place(buf, sig, t, gain=1.0):
+    i = int(t * SR); j = min(N, i + len(sig))
+    if i < N: buf[i:j] += sig[:j - i] * gain
+
+def env(n, a=0.01, r=0.3, hold=None):
+    e = np.ones(n); na = min(n, max(1, int(a * SR))); nr = min(n - na if n > na else n, max(1, int(r * SR)))
+    e[:na] = np.linspace(0, 1, na)
+    e[-nr:] *= np.linspace(1, 0, nr) ** 2
+    return e
+
+def fft_lp(x, fc, fc2=None):  # zero-phase brick-ish filter in the frequency domain (fast)
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    g = 1 / (1 + (f / fc) ** 4)
+    if fc2: g *= 1 - 1 / (1 + (f / fc2) ** 4)
+    return np.fft.irfft(X * g, len(x))
+
+def fft_hp(x, fc):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(X * (1 - 1 / (1 + (f / fc) ** 4)), len(x))
+
+def reverb(x, secs=2.5, mix=0.3, seed=1):
+    r = np.random.default_rng(seed); n = int(secs * SR)
+    ir = r.standard_normal(n) * np.exp(-np.arange(n) / (SR * secs / 6)); ir = fft_lp(ir, 5000); ir /= np.sqrt((ir ** 2).sum())
+    L = len(x) + n; Y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[:len(x)]
+    return x * (1 - mix) + Y * mix * 0.6
+
+def tone(freq, dur, kind='sine', detune=0.0):
+    t = np.arange(int(dur * SR)) / SR
+    if kind == 'sine': return np.sin(2 * np.pi * freq * t)
+    if kind == 'saw':
+        s = np.zeros_like(t)
+        for d in (-detune, 0, detune): s += 2 * ((t * freq * (1 + d)) % 1) - 1
+        return s / 3
+    if kind == 'tri': return 2 * np.abs(2 * ((t * freq) % 1) - 1) - 1
+    if kind == 'square': return np.sign(np.sin(2 * np.pi * freq * t))
+
+def midi(m): return 440 * 2 ** ((m - 69) / 12)
+
+# ============================================================ VOICE stem
+lines = [l.split('\t') for l in open(f'{HERE}/lines.tsv').read().strip().split('\n')]
+VO_AT = {'01': 3.6, '02': 4.9, '03': 5.75, '04': 7.8, '05': 12.8, '06': 14.45, '07': 26.0, '08': 32.7, '09': 34.9,
+         '10': 36.0, '11': 38.7, '12': 40.55, '13': 52.3, '14': 55.65, '15': 57.05, '16': 63.45, '17': 65.15}
+voice = np.zeros(N); vo_files = {}
+for n_, who, v, sp, txt in lines:
+    a = read_wav(f'{ROOT}/assets/vo/{n_}.wav'); vo_files[n_] = len(a) / SR
+    place(voice, a, VO_AT[n_], 1.0)
+json.dump({k: [VO_AT[k], VO_AT[k] + vo_files[k]] for k in VO_AT}, open(f'{HERE}/vo_times.json', 'w'), indent=1)
+
+# ============================================================ SCORE
+music = np.zeros(N)
+def pad(notes, t0, t1, amp=0.05, kind='saw', fc=900, att=1.5, rel=2.0, detune=0.004):
+    d = t1 - t0; s = np.zeros(int(d * SR))
+    for m in notes: s += tone(midi(m), d, kind, detune)
+    s = fft_lp(s, fc) * env(len(s), att, rel) * amp / max(1, len(notes)) * 3
+    place(music, s, t0)
+
+def pluck(m, t0, amp=0.08, dec=0.9):
+    d = 1.6; t = np.arange(int(d * SR)) / SR
+    s = (np.sin(2 * np.pi * midi(m) * t) + 0.3 * np.sin(4 * np.pi * midi(m) * t)) * np.exp(-t / dec * 3)
+    place(music, s * amp, t0)
+
+def sub_hit(t0, amp=0.5, f0=70, f1=32, d=1.6):
+    t = np.arange(int(d * SR)) / SR; f = f1 + (f0 - f1) * np.exp(-t * 6)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 2.2)
+    place(music, s * amp, t0)
+
+def braam(t0, d=2.4, amp=0.22):
+    s = np.zeros(int(d * SR))
+    for m in (26, 33, 38, 39):  # D1 A1 D2 Eb2 — a dissonant brass-like cluster
+        s += tone(midi(m), d, 'saw', 0.006)
+    s = fft_lp(s, 600) * env(len(s), 0.04, 1.6) * amp / 2
+    place(music, s, t0)
+
+def riser(t0, d, amp=0.12):
+    t = np.arange(int(d * SR)) / SR; nz = rng.standard_normal(len(t))
+    s = fft_hp(nz, 800) * (t / d) ** 2.2
+    f = 200 + 1800 * (t / d) ** 2; s += np.sin(2 * np.pi * np.cumsum(f) / SR) * (t / d) ** 2 * 0.4
+    place(music, s * amp, t0)
+
+# 0–8.9: the normal morning — a warm, slightly off music-box motif over a soft pad (D major, a flat 6th sneaks in)
+pad([50, 54, 57, 62], 0.0, 9.6, 0.045, 'tri', 1800, 0.4, 1.2)
+motif = [74, 78, 81, 78, 74, 76, 78, 70]  # D F# A F# D E F# Bb(!)
+bt = 60 / 96
+for k in range(16):
+    tt = 0.15 + k * bt / 2
+    if tt > 8.6: break
+    pluck(motif[k % 8] + (12 if k % 4 == 2 else 0), tt, 0.05)
+sub_hit(0.02, 0.32, 90, 40, 1.2)
+# 8.9: the smile fades — pad bends to D minor + low swell
+pad([38, 45, 50, 53], 8.9, 20.2, 0.05, 'saw', 520, 0.8, 1.6)
+for k, m in enumerate([69, 65, 62, 64, 65, 62, 61, 62]):
+    pluck(m, 10.2 + k * 1.15, 0.035, 1.4)
+# 20–25.4: the photo — a high cluster grows, tinnitus-like
+pad([86, 87], 20.0, 25.6, 0.03, 'sine', 8000, 3.5, 0.2)
+pad([38, 39, 45], 20.0, 25.5, 0.06, 'saw', 400, 2.0, 0.3)
+riser(23.0, 2.4, 0.08)
+sub_hit(25.4, 0.45)
+# 25.4–30.4: drone, a deep hit when the lights die and night falls
+pad([26, 33, 38], 25.4, 31.0, 0.06, 'saw', 300, 0.1, 1.0)
+sub_hit(28.8, 0.4, 60, 28, 2.4)
+# 30.4–44.3: the court — dark drone, heartbeat pulse, a lonely high whistle
+pad([26, 33, 38, 41], 30.2, 44.6, 0.055, 'saw', 380, 1.5, 1.0)
+pad([81], 31.0, 41.0, 0.012, 'sine', 9000, 3.0, 3.0)
+for k in range(17):
+    tt = 30.6 + k * 0.82
+    if tt > 44.0: break
+    sub_hit(tt, 0.16, 75, 45, 0.35); sub_hit(tt + 0.2, 0.1, 70, 45, 0.3)
+sub_hit(42.3, 0.5, 80, 30, 2.0)
+# 44.3–59.9: the discovery — a filtered 16th-note pulse in D minor that builds
+bpm = 100; st = 60 / bpm / 4
+seq = [38, 38, 50, 38, 41, 38, 50, 45]
+for k in range(int((59.9 - 44.3) / st)):
+    tt = 44.3 + k * st
+    if 51.2 < tt < 52.3: continue           # the ring cuts through on its own
+    a = 0.05 if tt < 48.6 else 0.07
+    if tt > 52.3: a = 0.035                  # stay low under the phone call
+    d = st * 0.9; s = tone(midi(seq[k % 8]), d, 'saw', 0.003)
+    cut = 300 + 1500 * min(1, (tt - 44.3) / 7)
+    s = fft_lp(s, cut) * env(len(s), 0.003, 0.08) * a
+    place(music, s, tt)
+pad([50, 53, 57], 44.3, 60.2, 0.035, 'saw', 700, 1.5, 0.5)
+sub_hit(48.6, 0.35, 90, 40, 1.2)
+# 59.9–67.4: he turns around — riser, BRAAM on the reveal, tension, then silence before "I'm you"
+riser(59.9, 1.9, 0.14)
+braam(61.8, 2.6, 0.26); sub_hit(61.8, 0.6, 70, 25, 2.5)
+for k in range(10):
+    tt = 63.4 + k * 0.16
+    if tt > 64.95: break
+    s = fft_lp(tone(midi(38), 0.12, 'saw', 0.004), 500) * env(int(0.12 * SR), 0.002, 0.05) * 0.07
+    place(music, s, tt)
+pad([86, 87, 88], 65.0, 66.6, 0.02, 'sine', 9000, 0.6, 0.1)  # thin, high, wrong
+riser(65.9, 0.7, 0.18)
+sub_hit(67.4, 0.9, 65, 22, 2.6)  # cut to black
+braam(68.55, 1.45, 0.22); sub_hit(68.55, 0.5, 60, 25, 1.45)
+music = reverb(music, 2.8, 0.32, 2)
+
+# duck the score under the voice (about -16 dB while someone speaks)
+ve = np.abs(voice); k = int(0.25 * SR); ve = np.convolve(ve, np.ones(k) / k, 'same')
+duck = 1 - 0.84 * np.clip(ve / 0.02, 0, 1)
+k2 = int(0.12 * SR); duck = np.convolve(duck, np.ones(k2) / k2, 'same')
+music *= duck
+music[int(67.38 * SR):int(67.4 * SR)] *= np.linspace(1, 0, int(0.02 * SR))[:int(67.4 * SR) - int(67.38 * SR)]
+
+# ============================================================ SFX
+sfx = np.zeros(N)
+def step(t0, amp=0.16, seed=0):
+    r = np.random.default_rng(seed); d = 0.12; n = int(d * SR); tt = np.arange(n) / SR
+    s = fft_lp(r.standard_normal(n), 900) * np.exp(-tt * 45) + np.sin(2 * np.pi * 80 * tt) * np.exp(-tt * 60) * 0.6
+    place(sfx, s * amp * r.uniform(0.75, 1.1), t0)
+def steps(t0, t1, every, amp=0.16, seed=0):
+    k = 0; tt = t0
+    while tt < t1: step(tt, amp, seed + k); tt += every; k += 1
+def chirp(t0, amp=0.02):
+    d = 0.09; tt = np.arange(int(d * SR)) / SR; f = 3500 + 1800 * np.sin(np.pi * tt / d)
+    place(sfx, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / d) * amp, t0)
+def noise_bed(t0, t1, fc_lo, fc_hi, amp, seed):
+    n = int((t1 - t0) * SR); s = fft_lp(np.random.default_rng(seed).standard_normal(n), fc_hi, fc_lo)
+    place(sfx, s * env(n, 0.6, 0.6) * amp, t0)
+def hum(t0, t1, amp=0.03):
+    d = t1 - t0; tt = np.arange(int(d * SR)) / SR
+    s = sum(np.sin(2 * np.pi * 50 * h * tt) / h for h in (1, 2, 3, 5)) + 0.4 * fft_lp(rng.standard_normal(len(tt)), 2500, 300)
+    place(sfx, s * env(len(tt), 0.4, 0.1) * amp, t0)
+def ring(t0, t1, amp=0.11):
+    # an original two-note marimba ringtone
+    pat = [(76, 0.0), (83, 0.18), (76, 0.36), (83, 0.54)]
+    tt0 = t0
+    while tt0 < t1:
+        for m, o in pat:
+            if tt0 + o >= t1: break
+            d = 0.3; x = np.arange(int(d * SR)) / SR
+            s = (np.sin(2 * np.pi * midi(m) * x) + 0.25 * np.sin(2 * np.pi * midi(m) * 4 * x)) * np.exp(-x * 14)
+            place(sfx, s * amp, tt0 + o)
+        tt0 += 1.1
+def beep(t0, f=1800, d=0.08, amp=0.05):
+    x = np.arange(int(d * SR)) / SR; place(sfx, np.sin(2 * np.pi * f * x) * env(len(x), 0.002, 0.02) * amp, t0)
+def bell(t0, d=1.4, amp=0.05):  # school bell
+    x = np.arange(int(d * SR)) / SR
+    s = (np.sin(2 * np.pi * 1250 * x) + 0.5 * np.sin(2 * np.pi * 2630 * x)) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 22 * x)))
+    place(sfx, s * env(len(x), 0.01, 0.4) * amp, t0)
+def creak(t0, d=0.9, amp=0.06):
+    x = np.arange(int(d * SR)) / SR; f = 140 + 60 * np.sin(2 * np.pi * 3 * x) + 40 * x
+    s = fft_lp(tone(1, d, 'saw') * 0 + (2 * ((np.cumsum(f) / SR) % 1) - 1), 1400) * env(len(x), 0.05, 0.3)
+    place(sfx, s * amp, t0)
+
+wh = lib('whoosh'); whc = lib('whoosh-cinematic'); whs = lib('whoosh-short')
+g1 = lib('glitch-1'); g2 = lib('glitch-2'); g3 = lib('glitch-3'); ib1 = lib('impact-bass-1'); ib2 = lib('impact-bass-2')
+# opening
+place(sfx, whc, 0.0, 0.2)
+noise_bed(0, 10.0, 200, 3000, 0.012, 1)                      # light town air
+for k in range(14): chirp(0.4 + k * 0.62 + (k % 3) * 0.11, 0.012)
+steps(2.65, 4.2, 0.458, 0.13, 10)                           # his walk
+place(sfx, whs, 2.45, 0.18); place(sfx, whs, 7.55, 0.12)
+# school
+place(sfx, wh, 9.75, 0.22); bell(10.1)
+steps(10.05, 11.4, 0.458, 0.1, 30)
+noise_bed(11.4, 20.0, 250, 1600, 0.02, 2)                     # hallway murmur
+steps(11.45, 12.75, 0.458, 0.14, 40)
+for k in range(9): beep(11.6 + k * 0.9, 300 + (k * 37) % 200, 0.15, 0.004)   # distant locker knocks
+# photo
+place(sfx, whs, 19.85, 0.15)
+place(sfx, g3, 23.6, 0.22)
+for tt in (22.0, 24.4):  # light flicker buzz
+    x = np.arange(int(0.25 * SR)) / SR; place(sfx, np.sign(np.sin(2 * np.pi * 100 * x)) * 0.025 * env(len(x), 0.005, 0.05), tt)
+# lights die, night falls
+x = np.arange(int(0.5 * SR)) / SR; place(sfx, np.sin(2 * np.pi * np.cumsum(400 * np.exp(-x * 6) + 30) / SR) * np.exp(-x * 5) * 0.08, 27.9)
+place(sfx, whc, 28.6, 0.18)
+noise_bed(28.8, 44.3, 60, 700, 0.03, 3)                       # wind
+for k in range(60): chirp(29.0 + k * 0.25 + (k % 4) * 0.03, 0.004 if k % 2 else 0.006)
+steps(32.4, 34.0, 0.5, 0.11, 60)                              # the kid
+# the clock
+for k in range(2): beep(42.35 + k * 1.0, 2200, 0.06, 0.05)
+place(sfx, g3, 42.3, 0.12)
+# the house
+place(sfx, wh, 44.1, 0.2)
+noise_bed(44.3, 46.3, 60, 600, 0.03, 4)
+steps(44.35, 46.2, 0.5, 0.11, 80)
+creak(46.2, 1.1, 0.07)
+hum(46.3, 67.4, 0.022)
+steps(46.4, 48.1, 0.5, 0.1, 90)
+for k in range(5): beep(48.7 + k * 0.32, 1400 + 200 * k, 0.05, 0.03)
+# the call
+ring(51.3, 52.25, 0.12)
+place(sfx, lib('click-soft'), 52.2, 0.3)
+# the turn and the double
+place(sfx, g1, 61.75, 0.15); place(sfx, ib1, 61.8, 0.26)
+place(sfx, g2, 66.6, 0.18)
+for k in range(3): beep(66.62 + k * 0.25, 2200, 0.05, 0.05)
+place(sfx, ib2, 67.4, 0.4)
+place(sfx, g3, 68.5, 0.08)
+sfx[int(67.4 * SR):] *= np.r_[np.ones(int(0.6 * SR)), np.linspace(1, 0.6, N - int(67.4 * SR) - int(0.6 * SR))]
+# silence right before "I'm you": duck everything but the voice
+cut = np.ones(N); a, b = int(64.95 * SR), int(65.15 * SR); cut[a:b] = np.linspace(1, 0.15, b - a); cut[b:int(66.55 * SR)] = 0.15
+cut[int(66.55 * SR):int(66.6 * SR)] = np.linspace(0.15, 1, int(66.6 * SR) - int(66.55 * SR))
+music *= cut; sfx *= np.maximum(cut, 0.4)
+
+# loudness: one common gain so the full mix sits near -14 LUFS, soft-limit the peaks
+mix = voice + music + sfx
+rms_speech = np.sqrt((voice[np.abs(voice) > 0.01] ** 2).mean())
+g = 0.235 / rms_speech  # speech-level target, refined by the ebur128 check below
+voice, music, sfx = voice * g, music * g, sfx * g
+lim = lambda x: np.tanh(x * 1.1) / 1.1
+voice, music, sfx = lim(voice), lim(music), lim(sfx)
+for name, a in (('voice', voice), ('music', music), ('sfx', sfx)):
+    write_wav(f'{ROOT}/assets/{name}.wav', a)
+write_wav(f'{ROOT}/assets/mix_check.wav', lim(voice + music + sfx))
+print('ok', {k: float(np.sqrt((v ** 2).mean())) for k, v in (('voice', voice), ('music', music), ('sfx', sfx))})

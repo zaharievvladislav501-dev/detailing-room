@@ -1,0 +1,36 @@
+<template>
+  <style>
+    @font-face { font-family: "Marker"; src: url("assets/fonts/permanent-marker-latin-400-normal.ttf"); }
+    @font-face { font-family: "MontBlack"; src: url("assets/fonts/montserrat-latin-900-normal.ttf"); }
+    @font-face { font-family: "AntonX"; src: url("assets/fonts/anton-latin-400-normal.ttf"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, #2a0406 0%, #0b0102 45%, #000 80%); }
+    .seg { position: absolute; left: 50%; top: 50%; width: 900px; transform: translate(-50%, -50%); }
+    .seg .on, .seg .colon rect { fill: #ff1e1e; filter: drop-shadow(0 0 10px rgba(255,30,30,0.9)) drop-shadow(0 0 34px rgba(255,0,0,0.55)); }
+    .seg .off { fill: rgba(255,40,40,0.07); }
+    .pm { position: absolute; left: 50%; top: 1190px; transform: translateX(-50%); font-family: "AntonX", sans-serif;
+          font-size: 64px; letter-spacing: 0.3em; color: #ff2626; text-shadow: 0 0 20px rgba(255,0,0,0.7); }
+    .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 3px, rgba(0,0,0,0) 3px 6px); }
+    .frame { position: absolute; left: 70px; right: 70px; top: 640px; height: 640px; border-radius: 40px;
+             background: linear-gradient(#141010, #070505); box-shadow: inset 0 0 0 6px #1d1717, 0 40px 120px rgba(0,0,0,0.8); }
+    #clk-wrap .seg { top: 760px; } #clk-wrap .pm { top: 930px; } #clk-frame { top: 470px; height: 580px; }
+  </style>
+  <div id="root" data-composition-id="clock" data-width="1080" data-height="1920">
+    <div class="bg"></div>
+    <div id="clk-frame" class="frame"></div>
+    <div id="clk-wrap" style="position:absolute; inset:0;"><svg id="clk-digits" class="seg" viewBox="0 0 830 330" xmlns="http://www.w3.org/2000/svg"><polygon class="on" points="73.0,30 86,17.0 184,17.0 197.0,30 184,43.0 86,43.0"/><polygon class="on" points="73.0,165.0 86,152.0 184,152.0 197.0,165.0 184,178.0 86,178.0"/><polygon class="on" points="73.0,300 86,287.0 184,287.0 197.0,300 184,313.0 86,313.0"/><polygon class="on" points="60,43.0 73.0,56 73.0,139.0 60,152.0 47.0,139.0 47.0,56"/><polygon class="on" points="210,43.0 223.0,56 223.0,139.0 210,152.0 197.0,139.0 197.0,56"/><polygon class="on" points="60,178.0 73.0,191.0 73.0,274.0 60,287.0 47.0,274.0 47.0,191.0"/><polygon class="on" points="210,178.0 223.0,191.0 223.0,274.0 210,287.0 197.0,274.0 197.0,191.0"/><g class="colon"><rect x="270" y="90" width="30" height="30" rx="4"/><rect x="270" y="200" width="30" height="30" rx="4"/></g><polygon class="on" points="383.0,30 396,17.0 494,17.0 507.0,30 494,43.0 396,43.0"/><polygon class="on" points="383.0,165.0 396,152.0 494,152.0 507.0,165.0 494,178.0 396,178.0"/><polygon class="on" points="383.0,300 396,287.0 494,287.0 507.0,300 494,313.0 396,313.0"/><polygon class="off" points="370,43.0 383.0,56 383.0,139.0 370,152.0 357.0,139.0 357.0,56"/><polygon class="on" points="520,43.0 533.0,56 533.0,139.0 520,152.0 507.0,139.0 507.0,56"/><polygon class="on" points="370,178.0 383.0,191.0 383.0,274.0 370,287.0 357.0,274.0 357.0,191.0"/><polygon class="off" points="520,178.0 533.0,191.0 533.0,274.0 520,287.0 507.0,274.0 507.0,191.0"/><polygon class="off" points="613.0,30 626,17.0 724,17.0 737.0,30 724,43.0 626,43.0"/><polygon class="on" points="613.0,165.0 626,152.0 724,152.0 737.0,165.0 724,178.0 626,178.0"/><polygon class="off" points="613.0,300 626,287.0 724,287.0 737.0,300 724,313.0 626,313.0"/><polygon class="on" points="600,43.0 613.0,56 613.0,139.0 600,152.0 587.0,139.0 587.0,56"/><polygon class="on" points="750,43.0 763.0,56 763.0,139.0 750,152.0 737.0,139.0 737.0,56"/><polygon class="off" points="600,178.0 613.0,191.0 613.0,274.0 600,287.0 587.0,274.0 587.0,191.0"/><polygon class="on" points="750,178.0 763.0,191.0 763.0,274.0 750,287.0 737.0,274.0 737.0,191.0"/></svg><div class="pm">PM</div></div>
+    <div class="scan"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#clk-wrap", { scale: 1.0 }, { scale: 1.07, duration: 2.0, ease: "none" }, 0);
+    tl.fromTo("#clk-frame", { scale: 1.0 }, { scale: 1.07, duration: 2.0, ease: "none" }, 0);
+    tl.fromTo("#clk-digits .colon", { opacity: 1 }, { opacity: 0.15, duration: 0.05 }, 0.5);
+    tl.to("#clk-digits .colon", { opacity: 1, duration: 0.05 }, 1.0);
+    tl.to("#clk-digits .colon", { opacity: 0.15, duration: 0.05 }, 1.5);
+    tl.fromTo("#clk-digits", { opacity: 0.0 }, { opacity: 1, duration: 0.12 }, 0);
+    tl.to("#clk-digits", { opacity: 0.55, duration: 0.03 }, 0.62);
+    tl.to("#clk-digits", { opacity: 1, duration: 0.03 }, 0.66);
+    window.__timelines["clock"] = tl;
+  </script>
+</template>
