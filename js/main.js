@@ -85,6 +85,10 @@ function applyConfig() {
   $$('[data-site="address"]').forEach((el) => {
     el.textContent = `${a.street}, ${a.district}, ${a.postalCode ? a.postalCode + ' ' : ''}${a.city}`;
   });
+  // The studio's place in Google Maps (its card with photos and reviews), found by name and address
+  $$('[data-site="maps"]').forEach((el) => {
+    el.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.mapsQuery)}`;
+  });
   $$('[data-site="directions"]').forEach((el) => {
     el.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SITE.mapsQuery)}`;
   });
