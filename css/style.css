@@ -299,6 +299,15 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 .no-webgl .hero__loader { display: none; }
 /* No loading bar: the dark bay simply waits, then the first spot comes on. */
 .hero__loader { display: none; }
+/* Instant first frame: spot 1 flickers on (same steps as the 3D intro), then the live car takes over. */
+.hero__poster { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; animation: poster-spot .51s linear .3s forwards; }
+.hero__poster img { position: absolute; left: 50%; top: 50%; height: 100%; width: auto; max-width: none; transform: translate(-50%, -50%) scale(var(--poster-k, 1)); transition: opacity .35s ease; }
+.hero__poster.is-off img { opacity: 0; }
+@keyframes poster-spot {
+  0% { opacity: 0; } 9.8% { opacity: .9; } 23.5% { opacity: .1; } 33.3% { opacity: .7; }
+  51% { opacity: .25; animation-timing-function: cubic-bezier(.22, .61, .36, 1); } 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .hero__poster { animation: none; opacity: 1; } }
 
 /* ── Section heads ── */
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px 64px; flex-wrap: wrap; margin-bottom: clamp(40px, 6vw, 80px); }

@@ -221,6 +221,7 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
     t: 0, // story time in seconds; 0 = hero only (see STORY below)
   };
   let fit = 1;
+  let still = false; // snapshot: no idle sway
 
   let lastW = 0, lastH = 0, dirty = true;
   function resize() {
@@ -241,7 +242,7 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
   function update() {
     const t = (performance.now() - t0) / 1000;
     const sc = state.scroll;
-    const idle = onDemand ? 0 : Math.sin(t * 0.18) * 0.03;
+    const idle = onDemand || still ? 0 : Math.sin(t * 0.18) * 0.03;
     const a = state.angle + idle + state.px * 0.07 + sc * 0.55;
     const r = state.radius * fit * (1 - sc * 0.18);
     const y = state.height + state.py * 0.12 + sc * 0.9;
@@ -309,6 +310,15 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
     invalidate: () => { dirty = true; },
     prepareStory: () => story.prepare().then(() => { dirty = true; }),
     renderOnce: () => { update(); renderer.render(scene, camera); },
+    // QA/build: one frame at a given size and framing, as a PNG (used to make the instant poster)
+    snapshot: (w, h, f) => {
+      renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix(); fit = f;
+      still = true; update(); renderer.render(scene, camera); still = false;
+      const url = canvas.toDataURL('image/png');
+      renderer.setPixelRatio(dprSteps[dprStep]); lastW = 0; resize(); dirty = true;
+      return url;
+    },
     debug: { scene, camera, carGroup, THREE, renderer },
   };
 }

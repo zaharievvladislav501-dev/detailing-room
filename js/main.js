@@ -249,6 +249,18 @@ async function initHero() {
   // jump waits for a real swipe, and only while the loader is still up: once
   // the car is on screen, a swipe finishes the intro quickly and the page
   // scrolls on into the story, with no cut.
+  // The instant first frame (a still of the intro's first lit moment): the live car replaces it
+  // once it draws the same frame. It stays as the picture if WebGL is missing.
+  const poster = $('[data-poster]', show);
+  const frames = (n = 2) => new Promise((r) => { const f = () => (--n ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); });
+  const posterOff = async () => {
+    if (!poster || poster.classList.contains('is-off')) return;
+    hero.invalidate(); hero.start();
+    await frames(2); // the canvas has drawn the frame under the still
+    poster.classList.add('is-off');
+    setTimeout(() => poster.remove(), 450);
+  };
+  const posterDone = () => (poster ? Promise.all(poster.getAnimations().map((a) => a.finished)).catch(() => {}) : Promise.resolve());
   const fromTop = window.scrollY < 30;
   const touch = isMobile || window.matchMedia('(pointer: coarse)').matches;
   const early = touch ? 90 : 30;
@@ -306,6 +318,7 @@ async function initHero() {
     showText(true);
     endIntro();
     prepare();
+    posterOff();
     return;
   }
 
@@ -349,6 +362,18 @@ async function initHero() {
     tl.pause();
     gsap.to(tl, { progress: 1, duration: 0.7, ease: 'power2.out' });
   };
+  // With the still on screen, spot 1 has already come on: the live car starts lit, from the
+  // same frame, and the intro goes on from spot 2 (the camera starts moving right after).
+  const AFTER_SPOT1 = 0.85;
+  if (poster) {
+    tl.pause();
+    await posterDone();
+    if (tl.progress() === 0) {
+      s.s0 = 1;
+      await posterOff();
+      tl.play(AFTER_SPOT1);
+    } else posterOff(); // a swipe or skip already moved the intro on
+  }
   // F5: Escape keeps working whatever was pressed before it; gone once the intro ends.
   const onEsc = (e) => { if (e.key !== 'Escape') return; if (introSkip) introSkip(); else window.removeEventListener('keydown', onEsc); };
   window.addEventListener('keydown', onEsc);

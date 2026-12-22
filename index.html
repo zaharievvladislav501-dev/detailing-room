@@ -52,6 +52,8 @@
       "three/addons/": "./assets/vendor/three/addons/"
   } }
   </script>
+  <link rel="preload" as="image" href="assets/img/intro-land.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/img/intro-port.webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
   <!-- The car starts downloading at once, all in parallel, instead of one file after another -->
   <link rel="modulepreload" href="js/hero.js">
   <link rel="modulepreload" href="js/car-detail.js">
@@ -138,6 +140,9 @@
         <div class="hero__bay"></div>
         <div class="show__word"><div class="hero__word"><span>DETAILING</span><span>ROOM</span></div></div>
         <canvas class="hero__canvas"></canvas>
+        <!-- The first lit frame of the intro, rendered from the same 3D scene: on screen at once, the live car takes over from it -->
+        <picture class="hero__poster" data-poster><source media="(min-aspect-ratio: 1/1)" srcset="assets/img/intro-land.webp"><img src="assets/img/intro-port.webp" alt="" fetchpriority="high"></picture>
+        <script>(function(){var mq=function(q){return matchMedia(q).matches},w=innerWidth,ph=mq('(max-width: 760px)')||mq('(pointer: coarse) and (max-width: 1100px)'),a=w/Math.max(innerHeight,ph||w<=760?600:560),fit=a<1.25?Math.min(1.65,1+(1.25-a)*0.85):1;document.currentScript.previousElementSibling.style.setProperty('--poster-k',(mq('(min-aspect-ratio: 1/1)')?1:1.65)/fit)})()</script>
         <div class="show__word show__word--front"><div class="hero__word"><span>DETAILING</span><span>ROOM</span></div></div>
         <div class="hero__veil"></div>
         <div class="story__shade" data-story-shade></div>
