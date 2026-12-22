@@ -33,7 +33,7 @@
     "name": "DETAILING ROOM",
     "description": "Детайлинг студио: полиране и корекция на лака, нано керамична защита, интериорен и екстериорен детайлинг.",
     "url": "https://detailingroomsofia.com/",
-    "telephone": "+359894289998",
+    "telephone": "+359894279998",
     "email": "detailingroom696@gmail.com",
     "address": {
       "@type": "PostalAddress",
@@ -52,6 +52,21 @@
       "three/addons/": "./assets/vendor/three/addons/"
   } }
   </script>
+  <!-- The car starts downloading at once, all in parallel, instead of one file after another -->
+  <link rel="modulepreload" href="js/hero.js">
+  <link rel="modulepreload" href="js/car-detail.js">
+  <link rel="modulepreload" href="assets/vendor/three/three.module.js">
+  <link rel="modulepreload" href="assets/vendor/three/three.core.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/loaders/GLTFLoader.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/loaders/DRACOLoader.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/libs/meshopt_decoder.module.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/geometries/DecalGeometry.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/utils/BufferGeometryUtils.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/utils/SkeletonUtils.js">
+  <link rel="preload" href="assets/models/car.glb" as="fetch" crossorigin>
+  <link rel="preload" href="assets/vendor/draco/draco_wasm_wrapper.js" as="fetch" crossorigin>
+  <link rel="preload" href="assets/vendor/draco/draco_decoder.wasm" as="fetch" crossorigin>
+  <link rel="preload" href="assets/models/car_ao.png" as="image" crossorigin>
 </head>
 <body class="is-intro">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -83,8 +98,8 @@
       <a href="#kontakt">Контакт</a>
     </nav>
     <div class="nav__actions">
-      <a class="nav__phone" data-site="phonePrimary" href="tel:+359894289998">
-        <svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 428 9998</span>
+      <a class="nav__phone" data-site="phonePrimary" href="tel:+359894279998">
+        <svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 427 9998</span>
       </a>
       <a class="btn btn--green btn--sm" href="#zapazi">Заяви оглед</a>
       <button class="nav__burger" type="button" aria-expanded="false" aria-controls="menu" data-menu-open>
@@ -110,7 +125,7 @@
     <div class="menu__foot">
       <div class="menu__cta">
         <a class="btn btn--green" href="#zapazi">Заяви оглед</a>
-        <a class="btn btn--ghost" data-site="phonePrimary" href="tel:+359894289998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 428 9998</span></a>
+        <a class="btn btn--ghost" data-site="phonePrimary" href="tel:+359894279998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 427 9998</span></a>
       </div>
       <a data-site="email" href="mailto:detailingroom696@gmail.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><span>detailingroom696@gmail.com</span></a>
     </div>
@@ -163,7 +178,7 @@
           </article>
           <div class="story__cta" data-story-cta>
             <a class="btn btn--green btn--xl" href="#zapazi">Заяви оглед <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-            <a class="story__tel" data-site="phonePrimary" href="tel:+359894289998"><span>089 428 9998</span></a>
+            <a class="story__tel" data-site="phonePrimary" href="tel:+359894279998"><span>089 427 9998</span></a>
             <p class="story__loc">Горубляне, София</p>
           </div>
           <nav class="story__rail" aria-label="Етапи">
@@ -401,7 +416,7 @@
         <header class="book__head">
           <h2 id="book-title" data-sweep>Заяви оглед</h2>
           <p>Попълнете кратка заявка и ще се свържем с вас. Предпочитате разговор?</p>
-          <a class="book__phone" data-site="phonePrimary" href="tel:+359894289998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 428 9998</span></a>
+          <a class="book__phone" data-site="phonePrimary" href="tel:+359894279998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 427 9998</span></a>
         </header>
 
         <form class="form" novalidate data-form>
@@ -479,7 +494,7 @@
           </div>
           <div class="form__foot field--wide">
             <button class="btn btn--green" type="submit" data-submit>Подготви имейла <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-            <a class="btn btn--ghost" data-site="phonePrimary" href="tel:+359894289998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 428 9998</span></a>
+            <a class="btn btn--ghost" data-site="phonePrimary" href="tel:+359894279998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>089 427 9998</span></a>
             <p class="form__status" role="status" aria-live="polite"></p>
             <div class="form__fallback" data-fallback hidden>
               <a class="btn btn--green" data-gmail href="#" target="_blank" rel="noopener">Отвори в Gmail <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -500,7 +515,7 @@
             <div>
               <dt>Телефон</dt>
               <dd>
-                <a data-site="phonePrimary" href="tel:+359894289998"><span>089 428 9998</span></a>
+                <a data-site="phonePrimary" href="tel:+359894279998"><span>089 427 9998</span></a>
                 <a data-site="phoneSecondary" href="tel:+359896996692"><span>089 699 6692</span></a>
               </dd>
             </div>
@@ -518,7 +533,7 @@
             </div>
           </dl>
           <div class="contact__actions">
-            <a class="btn btn--green" data-site="phonePrimary" href="tel:+359894289998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg> <span>Обади се</span></a>
+            <a class="btn btn--green" data-site="phonePrimary" href="tel:+359894279998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg> <span>Обади се</span></a>
             <a class="btn btn--ghost" data-site="directions" href="https://www.google.com/maps/dir/?api=1&amp;destination=Detailing%20Room%2C%20%D1%83%D0%BB.%20%D0%92%D0%B8%D0%B4%D0%BD%D0%B8%D1%89%D0%B5%D1%82%D0%BE%201%2C%20%D0%93%D0%BE%D1%80%D1%83%D0%B1%D0%BB%D1%8F%D0%BD%D0%B5%2C%20%D0%A1%D0%BE%D1%84%D0%B8%D1%8F" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-nav"/></svg> Навигация</a>
           </div>
         </div>
@@ -549,7 +564,7 @@
 
   <!-- Мобилна лента за действие -->
   <div class="callbar" data-callbar>
-    <a class="callbar__call" data-site="phonePrimary" href="tel:+359894289998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Обади се</span></a>
+    <a class="callbar__call" data-site="phonePrimary" href="tel:+359894279998"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Обади се</span></a>
     <a class="callbar__book" href="#zapazi"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg> Заяви оглед</a>
   </div>
 

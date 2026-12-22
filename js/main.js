@@ -326,7 +326,7 @@ async function initHero() {
     ] }, at);
   };
 
-  const tl = gsap.timeline({ delay: 0.25, onComplete: () => { endIntro(); prepare(); } });
+  const tl = gsap.timeline({ delay: 0.05, onComplete: () => { endIntro(); prepare(); } });
   flick(tl, 's0', 0.35);
   flick(tl, 's1', 0.85);
   flick(tl, 's2', 1.3);

@@ -131,6 +131,7 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
 
   function load(onProgress) {
     const draco = new DRACOLoader().setDecoderPath('assets/vendor/draco/');
+    draco.preload(); // the decoder gets ready while the model downloads
     const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
     return new Promise((resolve, reject) => {
       loader.load(modelUrl, async (gltf) => { try {

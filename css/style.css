@@ -297,6 +297,8 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 .js .hero__word { opacity: 0; }
 .no-webgl .hero__word, .no-webgl .hero__lead > *, .no-webgl .hero__cta > * { opacity: 1 !important; }
 .no-webgl .hero__loader { display: none; }
+/* No loading bar: the dark bay simply waits, then the first spot comes on. */
+.hero__loader { display: none; }
 
 /* ── Section heads ── */
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px 64px; flex-wrap: wrap; margin-bottom: clamp(40px, 6vw, 80px); }
