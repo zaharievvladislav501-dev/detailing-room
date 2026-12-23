@@ -28,8 +28,10 @@ function fallback(err) {
 }
 
 /* ------------------------------------------------ зареждане */
+const lost = { get() { try { return +sessionStorage.getItem('syla-lost') || 0; } catch { return 9; } }, set(n) { try { sessionStorage.setItem('syla-lost', n); } catch {} } };
+const drops = lost.get(), lite = drops === 1 || params.has('lite');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: $('#scene'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { fallback(e); }
+try { if (drops > 1 && drops < 9) { lost.set(0); throw new Error('видеопаметта не стига'); } renderer = new THREE.WebGLRenderer({ canvas: $('#scene'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { fallback(e); }
 if (renderer) boot().catch(fallback);
 
 async function loadAll() {
@@ -38,12 +40,17 @@ async function loadAll() {
   const step = () => { done++; const k = done / total; $('#bar').style.transform = `scaleX(${k})`; $('#loader').style.setProperty('--k', k); $('#pct').textContent = Math.round(k * 100) + '%'; };
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), tex = {};
   const raw = n => tiled.has(n) || graf(n) || n.startsWith('city/') || n === 'decals' || n.startsWith('lm_');       // тези ползват UV директно от glTF (начало горе)
+  const cap = n => lite ? 1024 : !mobile ? 9999 : n.startsWith('lm_') || n === 'decals' ? 1536 : n === 'beanie' || n === 'city/cars' ? 1024 : 9999;   // телефонът пази памет
+  const shrink = async (img, n) => { const k = cap(n) / Math.max(img.width, img.height); if (k >= 1) return img; const o = await createImageBitmap(img, { resizeWidth: Math.round(img.width * k), resizeHeight: Math.round(img.height * k), resizeQuality: 'high', premultiplyAlpha: 'none' }); img.close(); return o; };
   const image = async n => {
-    for (let a = 0; ; a++) try { const r = await fetch(`img/${n}${mobile && CITY_TEX.includes(n.slice(5)) ? '_s' : ''}.webp`); if (!r.ok) throw new Error(n + ' ' + r.status); const b = await r.blob(); try { return { img: await createImageBitmap(b, { imageOrientation: raw(n) ? 'none' : 'flipY', premultiplyAlpha: 'none' }), flip: false }; } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return { img: i, flip: !raw(n) }; } } catch (e) { if (a > 1) throw e; await new Promise(r => setTimeout(r, 400 * (a + 1))); }
+    for (let a = 0; ; a++) try { const r = await fetch(`img/${n}${mobile && CITY_TEX.includes(n.slice(5)) ? '_s' : ''}.webp`); if (!r.ok) throw new Error(n + ' ' + r.status); const b = await r.blob(); try { return { img: await shrink(await createImageBitmap(b, { imageOrientation: raw(n) ? 'none' : 'flipY', premultiplyAlpha: 'none' }), n), flip: false }; } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return { img: i, flip: !raw(n) }; } } catch (e) { if (a > 1) throw e; await new Promise(r => setTimeout(r, 400 * (a + 1))); }
   };
   const jobs = names.map(async n => { const { img, flip } = await image(n); const t = new THREE.Texture(img); t.flipY = flip; t.colorSpace = tiled.has(n) || n.startsWith('city/iron') ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (tiled.has(n) || graf(n) || n.startsWith('city/iron')) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = n.startsWith('lm_') ? 1 : aniso; if (n.startsWith('lm_')) t.channel = 1; t.needsUpdate = true; tex[n] = t; step(); });
-  const model = f => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(f).then(g => (step(), g)), json = f => fetch(f).then(r => r.json()).then(p => (step(), p));
-  const [gltf, cityGltf, places, meta, extra] = await Promise.all([model('models/store.glb'), model('models/city.glb'), json('models/place.json'), json('models/city.json'), fetch('models/extra.bin').then(r => r.arrayBuffer()).then(b => (step(), unpack(b))), ...jobs]);
+  // моделите пътуват като текст (base64 в JSON), защото не всеки хостинг сервира .glb и .bin
+  const get = async (f, a = 0) => { try { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return await r.json(); } catch (e) { if (a > 1) throw e; await new Promise(r => setTimeout(r, 400 * (a + 1))); return get(f, a + 1); } };
+  const bin = async f => { const s = atob((await get(f)).b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+  const model = f => bin(f).then(b => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, '')).then(g => (step(), g)), json = f => get(f).then(p => (step(), p));
+  const [gltf, cityGltf, places, meta, extra] = await Promise.all([model('models/store_glb.json'), model('models/city_glb.json'), json('models/place.json'), json('models/city.json'), bin('models/extra_bin.json').then(b => (step(), unpack(b))), ...jobs]);
   return { tex, gltf, cityGltf, places, meta, extra };
 }
 
@@ -66,14 +73,17 @@ async function boot() {
   shop = await createStore({ gltf, extra, places, tex, glow, uniforms, mobile, renderer }); if (calm) shop.sway.uAmp.value = 0;
   city = await createCity({ gltf: cityGltf, meta, tex, glow, uniforms, mobile, renderer, streetGroup: shop.street }); post = createPost(renderer);
   scene.add(shop.root, city.group);
-  pr = Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2); resize(); addEventListener('resize', resize);
+  pr = Math.min(devicePixelRatio || 1, lite ? 1.25 : mobile ? 1.75 : 2); resize(); addEventListener('resize', resize);
   cart.init({ onBuy: buy, onChange: onCart }); bindUI();
   // всичко се подготвя преди първия кадър, за да няма насичане после
   for (const t of Object.values(tex)) renderer.initTexture(t);
   city.group.visible = false; shop.captureReflections(scene); city.group.visible = true;
   shop.looks.look1.visible = shop.looks.look2.visible = shop.dim.visible = true; await renderer.compileAsync(scene, camera); pose.pos.copy(V(0, 1, 1.6)); pose.look.copy(V(0, 12, 1.5)); applyCamera(0); renderer.render(scene, camera); shop.dim.visible = false; showLook('red');
   flight(.1); applyCamera(0); city.update(camera, 0); city.mirror(scene, camera, view.w, view.h); draw(.5);
-  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
+  for (const t of Object.values(tex)) t.image?.close?.();                                    // вече са във видеопаметта
+  // при загубена видеопамет: веднъж по-лека версия, после каталогът без 3D, никога безкрайно презареждане
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lost.set(lost.get() + 1); location.reload(); });
+  setTimeout(() => lost.set(0), 90000);
   history.scrollRestoration = 'manual'; const hash = STATIONS.indexOf(location.hash.slice(1));
   $('#loader').classList.add('gone'); setTimeout(() => $('#loader')?.remove(), 900);
   if (hash > 0) { enterWalk(); jump(hash, true); } else if (calm || (store_.get('syla-in') && !params.has('intro'))) enterWalk(true); else startIntro();
