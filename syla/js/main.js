@@ -10,7 +10,7 @@ import * as cart from './cart.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
-const ease = t => t * t * t * (t * (t * 6 - 15) + 10), outCubic = t => 1 - (1 - t) ** 3;
+const ease = t => Math.min(1, t * t * t * (t * (t * 6 - 15) + 10)), outCubic = t => 1 - (1 - t) ** 3;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
 const mobile = coarse && Math.min(screen.width, screen.height) < 900;
 const params = new URLSearchParams(location.search);
