@@ -9,9 +9,10 @@ export function totals() {
   const n = id => lines.filter(l => l.id === id).length, sum = lines.reduce((s, l) => s + PRODUCTS[l.id].price, 0);
   const bundles = Object.values(SETS).reduce((s, x) => s + Math.min(...x.items.map(n)), 0), off = bundles * SHOP.bundleDiscount; return { sum, bundles, off, total: sum - off, count: lines.length };
 }
+export const currentSize = () => size;
 export const pieces = () => lines.slice(-5).map(l => l.id);
-export function setSize(s) { size = s; const r = document.querySelector(`#p-sizes input[value="${s}"]`); if (r) r.checked = true; document.querySelectorAll('[data-sizeof]').forEach(e => e.textContent = s); }
-export function add(ids) { ids.forEach(id => lines.push({ id, size })); $('#done').hidden = true; $('#order').hidden = false; changed(); hooks.onBuy(ids, size); }
+export function setSize(s) { size = s; document.querySelectorAll(`.sizes input[value="${s}"]`).forEach(r => { r.checked = true; }); document.querySelectorAll('[data-sizeof]').forEach(e => e.textContent = s); }
+export function add(ids, quiet) { ids.forEach(id => lines.push({ id, size })); $('#done').hidden = true; $('#order').hidden = false; changed(); if (!quiet) hooks.onBuy(ids, size); }
 function changed() { save(); render(); hooks.onChange(totals()); }
 
 function render() {
@@ -38,7 +39,8 @@ async function submit(e) {
 function row(a, b, strong) { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = b; if (strong) d.className = 'sum'; d.append(x, y); return d; }
 
 export function init(h) {
-  hooks = h; $('#p-sizes').innerHTML = '<legend>Размер</legend>' + SHOP.sizes.map(s => `<label><input type="radio" name="size" value="${s}"${s === size ? ' checked' : ''}><span>${s}</span></label>`).join(''); $('#p-sizes').onchange = e => { size = e.target.value; };
+  hooks = h; $('#p-sizes').innerHTML = '<legend>Размер</legend>' + SHOP.sizes.map(s => `<label><input type="radio" name="size" value="${s}"${s === size ? ' checked' : ''}><span>${s}</span></label>`).join(''); $('#p-sizes').onchange = e => setSize(e.target.value);
+  $('#l-sizes').innerHTML = '<legend>Размер</legend>' + SHOP.sizes.map(s => `<label><input type="radio" name="lsize" value="${s}"${s === size ? ' checked' : ''}><span>${s}</span></label>`).join(''); $('#l-sizes').onchange = e => setSize(e.target.value);
   $('#f-sizes').innerHTML = '<legend>Размер</legend>' + SHOP.sizes.map(s => `<label><input type="radio" name="fsize" value="${s}"${s === size ? ' checked' : ''}><span>${s}</span></label>`).join(''); $('#f-sizes').onchange = e => setSize(e.target.value);
   $('#form').addEventListener('submit', submit); for (const id in rules) { const el = document.getElementById(id); el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') check(id); }); el.addEventListener('change', () => { if (el.value) check(id); }); }
   $('#again').onclick = () => { $('#done').hidden = true; $('#order').hidden = false; render(); }; $('#test-note').hidden = !!SHOP.orderEndpoint; render(); hooks.onChange(totals());

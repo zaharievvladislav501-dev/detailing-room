@@ -11,6 +11,7 @@ MAT={ # name: rgb(linear, multiplies 2*tex), tex, tile metres, emission strength
  'black':((.016,.015,.016),None,1),'steel':((.10,.097,.10),None,1),'curtain':((.20,.008,.014),None,1),'leather':((.028,.022,.022),'plaster',.8),
  'counter':((.20,.009,.013),'plaster',2),'top':((.05,.046,.046),'floor',2),'white':((.72,.66,.56),None,1),'ribbon':((.45,.012,.018),None,1),'kraft':((.02,.018,.018),None,1),
  'brick':((.085,.072,.075),'brick',2),'paving':((.20,.19,.20),'floor',3),'road':((.085,.085,.095),'asphalt',6),'snow':((.75,.77,.82),None,1),'facadeB':((.10,.095,.10),'concrete',3.2),
+ 'gL':((1,1,1),'gL',(7.6,3.8)),'gR':((1,1,1),'gR',(7.6,3.8)),'gP':((1,1,1),'gP',(4.0,2.63)),'gQ':((1,1,1),'gQ',(4.0,2.63)),'gC':((.30,.27,.27),'gL',(7.6,3.8)),'ePort':((1,.86,.68),'E',30),
  'dBone':((.80,.66,.45),'D',0),'dRed':((.50,.010,.018),'D',0),'dBlack':((.012,.010,.011),'D',0),
  'eLed':((1,.82,.60),'E',42),'eRed':((1,.02,.03),'E',22),'eLamp':((1,.62,.30),'E',120),'eScreen':((.8,.35,.3),'E',2.5),'eBox':((.55,.5,.48),'E',2.2),'eWin':((1,.6,.3),'E',2.5)}
 mats={}
@@ -25,8 +26,8 @@ def mat(n):
             t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(HERE+'/tex/decals.png',check_existing=True); tr=N.new('ShaderNodeBsdfTransparent'); mx=N.new('ShaderNodeMixShader'); L.new(t.outputs[1],mx.inputs[0]); L.new(tr.outputs[0],mx.inputs[1]); L.new(d.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],o.inputs[0])
         else:
             if tex:
-                t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(HERE+'/tex/'+tex+'.png',check_existing=True); t.image.colorspace_settings.name='Non-Color'; u=N.new('ShaderNodeUVMap');u.uv_map='UVMap';L.new(u.outputs[0],t.inputs[0]); mu=N.new('ShaderNodeMix');mu.data_type='RGBA';mu.blend_type='MULTIPLY';mu.inputs[0].default_value=1
-                L.new(t.outputs[0],mu.inputs[6]);mu.inputs[7].default_value=(*[2*c for c in rgb],1);L.new(mu.outputs[2],d.inputs[0])
+                t=N.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(HERE+'/tex/'+tex+'.png',check_existing=True); t.image.colorspace_settings.name='sRGB' if tex[0]=='g' else 'Non-Color'; u=N.new('ShaderNodeUVMap');u.uv_map='UVMap';L.new(u.outputs[0],t.inputs[0]); mu=N.new('ShaderNodeMix');mu.data_type='RGBA';mu.blend_type='MULTIPLY';mu.inputs[0].default_value=1
+                L.new(t.outputs[0],mu.inputs[6]);mu.inputs[7].default_value=(*[(1 if tex[0]=='g' else 2)*c for c in rgb],1);L.new(mu.outputs[2],d.inputs[0])
             L.new(d.outputs[0],o.inputs[0])
     b=N.new('ShaderNodeTexImage'); b.name='BAKE'
     mats[n]=m; return m
@@ -45,6 +46,11 @@ def boxuv(o,m):
     me=o.data; t=MAT[m][2] if MAT[m][1] not in('E','D') else 1; u=me.uv_layers['UVMap']; W=o.matrix_world
     for p in me.polygons:
         n=p.normal; a=max(range(3),key=lambda i:abs(n[i]))
+        if isinstance(t,tuple): # графити: винаги се четат отляво надясно за този, който гледа стената
+            oy,oz={'gP':(3.7,.12),'gQ':(-12.4,.12)}.get(m if isinstance(m,str) else '',(0,0))
+            for l in p.loop_indices:
+                c=me.vertices[me.loops[l].vertex_index].co; h=(c.y if n.x>0 else -c.y) if a==0 else (c.x+.9 if n.y<0 else -c.x+2.1) if a==1 else c.x; u.data[l].uv=((h-oy)/t[0],((c.y*1. if a==2 else c.z)-oz)/t[1])
+            continue
         for l in p.loop_indices:
             c=me.vertices[me.loops[l].vertex_index].co; u.data[l].uv=((c.y/t,c.z/t) if a==0 else (c.x/t,c.z/t) if a==1 else (c.x/t,c.y/t))
 def box(x0,x1,y0,y1,z0,z1,m,g,bev=0,rot=None):
@@ -71,29 +77,23 @@ def grid(fn,nu,nv,m,g):
     V=[fn(i/nu,j/nv) for j in range(nv+1) for i in range(nu+1)]; F=[(j*(nu+1)+i,j*(nu+1)+i+1,(j+1)*(nu+1)+i+1,(j+1)*(nu+1)+i) for j in range(nv) for i in range(nu)]; return obj('g',V,F,m,g,smooth=True)
 X,LEN,H=4.,22.,3.8
 # ---------------- shell
-box(-X,X,0,LEN,-.1,0,'floor','shell'); box(-X,X,0,LEN,H,H+.1,'ceil','shell')
-box(-X-.2,-X,0,LEN,0,H,'wallL','shell')
+box(-X,X,0,LEN,-.1,0,'floor','shell'); box(-X,X,0,LEN,H,H+.1,'gC','shell')
+box(-X-.2,-X,0,LEN,0,H,'gL','shell')
 BY0,BY1=15.45,16.95 ; CY0,CY1=17.85,19.05; BH=2.45
-for y0,y1,z0,z1 in((0,BY0,0,H),(BY1,CY0,0,H),(CY1,LEN,0,H),(BY0,BY1,BH,H),(CY0,CY1,BH,H)): box(X,X+.15,y0,y1,z0,z1,'wallR','shell')
-box(-X,X,LEN,LEN+.2,0,H,'wallL','shell')
+for y0,y1,z0,z1 in((0,BY0,0,H),(BY1,CY0,0,H),(CY1,LEN,0,H),(BY0,BY1,BH,H),(CY0,CY1,BH,H)): box(X,X+.15,y0,y1,z0,z1,'gR','shell')
+box(-X,X,LEN,LEN+.2,0,H,'gL','shell')
 # partitions behind the rails
-box(-3.72,-3.62,3.7,7.7,.12,2.75,'panelBone','shell'); box(3.62,3.72,8.4,12.4,.12,2.75,'panelRed','shell')
+box(-3.72,-3.62,3.7,7.7,.12,2.75,'gP','shell'); box(3.62,3.72,8.4,12.4,.12,2.75,'gQ','shell')
 for s,y0,y1 in((-1,3.7,7.7),(1,8.4,12.4)):
     for y in(y0-.03,y1+.03): box(s*3.67-.08,s*3.67+.08,y-.03,y+.03,0,2.82,'black','fix')
     box(s*3.67-.08,s*3.67+.08,y0,y1,2.75,2.82,'black','fix'); box(s*3.67-.08,s*3.67+.08,y0,y1,.05,.12,'black','fix')
 L=((0,1,0),(0,0,1)); Rr=((0,-1,0),(0,0,1)); Bk=((1,0,0),(0,0,1)); e=.006
 xl,xr=-X+e,X-e
-dc=[('spray',(-3.62+e,5.7,1.55),L,3.7,'dBlack',.05),('spray',(3.62-e,10.4,1.62),Rr,3.7,'dBone',-.04),
- ('spray',(xl,1.9,2.2),L,3.0,'dRed',.28),('syla',(xl,2.0,.7),L,1.6,'dBone',-.35),('sign',(xl,1.3,3.25),L,1.5,'dBone',.1),
- ('spray',(xl,9.7,2.0),L,3.6,'dBone',-.16),('syla',(xl,9.3,3.2),L,2.1,'dRed',.12),('syla',(xl,9.9,.65),L,1.7,'dRed',math.pi),('logo',(xl,11.55,1.6),L,.95,'dRed',.08),
- ('spray',(xl,12.75,2.8),L,2.3,'dBone',.22),('spray',(xl,17.55,2.75),L,2.4,'dRed',-.2),('syla',(xl,15.,3.35),L,1.8,'dBone',math.pi),('spray',(xl,12.7,1.0),L,1.8,'dRed',1.45),('syla',(xl,17.5,1.0),L,1.7,'dBone',-1.4),
- ('spray',(xl,20.2,1.9),L,3.3,'dBone',.3),('syla',(xl,20.1,.8),L,2.0,'dRed',-.12),('syla',(xl,19.6,3.2),L,1.7,'dRed',math.pi+.2),
- ('spray',(xr,2.1,2.5),Rr,3.2,'dBone',.2),('syla',(xr,1.7,1.1),Rr,2.0,'dBlack',-.3),('syla',(xr,5.9,3.35),Rr,2.5,'dBlack',.06),('spray',(xr,6.7,.95),Rr,2.6,'dBone',-.12),('spray',(xr,4.1,1.4),Rr,2.0,'dBlack',1.35),
- ('spray',(xr,14.,2.1),Rr,2.7,'dBone',.35),('syla',(xr,13.9,.8),Rr,1.8,'dBlack',-.25),('syla',(xr,14.2,3.35),Rr,1.9,'dBlack',math.pi),('syla',(xr,17.4,3.1),Rr,2.6,'dBone',-.06),('syla',(xr,17.4,1.2),Rr,1.6,'dBlack',1.57),
- ('spray',(xr,20.6,2.0),Rr,2.8,'dBone',-.3),('syla',(xr,20.6,.8),Rr,1.9,'dBlack',.2),
- ('spray',(-2.75,LEN-e,1.9),Bk,2.4,'dRed',.5),('spray',(2.75,LEN-e,1.9),Bk,2.4,'dRed',-.45),('syla',(-2.7,LEN-e,3.25),Bk,2.0,'dBone',-.08),('syla',(2.75,LEN-e,3.2),Bk,1.9,'dBone',math.pi-.1),('syla',(-2.6,LEN-e,.7),Bk,1.9,'dBone',.1),('syla',(2.6,LEN-e,.7),Bk,1.9,'dBone',-.1)]
-for k,c,(r,u),w,m,ro in dc: decal(k,c,r,u,w,m,'decal',ro)
-decal('T-SHIRTS',(-3.62+e*2,4.75,2.52),*L,1.45,'dRed','decal'); decal('PANTS',(3.62-e*2,11.45,2.52),*Rr,1.1,'dBone','decal')
+for k,c,w,m,ro in(('spray',(.1,2.7,.002),3.3,'dRed',.35),('syla',(-.9,7.0,.002),2.8,'dBone',-.5),('logo',(.5,9.6,.002),1.15,'dRed',.2),('spray',(-.4,12.0,.002),3.2,'dBone',.12),('syla',(.9,14.6,.002),2.6,'dRed',-.3),('logo',(2.6,16.2,.002),.8,'dBone',-1.5),('spray',(0,17.6,.002),3.0,'dRed',.08),('syla',(-1.8,4.8,.002),1.6,'dRed',1.2),('syla',(1.9,5.9,.002),1.7,'dBone',-1.1),('syla',(1.7,12.9,.002),1.6,'dBone',2.6)): decal(k,c,(1,0,0),(0,1,0),w,m,'decal',ro)
+def plate(k,c,r,u,w,m): # табела с името на секцията
+    x,y,z=c; sx=1 if r[1]>0 else -1; hw=w/2+.16; box(min(x,x+sx*.03),max(x,x+sx*.03),y-hw,y+hw,z-.23,z+.23,'black','fix',.006); decal(k,(x+sx*.034,y,z),r,u,w,m,'decalfix')
+    box(min(x+sx*.031,x+sx*.04),max(x+sx*.031,x+sx*.04),y-hw,y+hw,z-.235,z-.222,'eRed','emit')
+plate('T-SHIRTS',(-3.62,5.7,2.42),*L,1.45,'dBone'); plate('PANTS',(3.62,10.4,2.42),*Rr,1.1,'dBone')
 # ---------------- ceiling
 for y in(3.9,8.3,12.7,17.1): box(-X,X,y-.09,y+.09,H-.28,H,'black','fix')
 for s in(-1,1):
@@ -105,7 +105,9 @@ def loop(cx,cy,w,l,z):
         box(x0,x1,y0,y1,z,z+.035,'black','fix'); box(x0+.006,x1-.006,y0+.006,y1-.006,z-.022,z,'eLed','emit')
     for x in(cx-w/2+.02,cx+w/2-.02):
         for y in(cy-l/2+.3,cy+l/2-.3): tube([(x,y,z),(x,y,H)],.006,'black','fix',5)
-loop(0,5.7,2.9,3.6,3.1);loop(0,10.5,2.9,3.6,3.1);loop(0,15.4,2.9,3.6,3.1)
+for y in(3.36,8.05,12.62,17.52): # светещи портали: минаваш през тях
+    for s_ in(-1,1): box(min(s_*3.93,s_*4),max(s_*3.93,s_*4),y-.05,y+.05,0,H,'black','fix'); box(min(s_*3.918,s_*3.93),max(s_*3.918,s_*3.93),y-.02,y+.02,0,H-.07,'ePort','emit')
+    box(-4,4,y-.05,y+.05,H-.07,H,'black','fix'); box(-3.93,3.93,y-.02,y+.02,H-.082,H-.07,'ePort','emit'); box(-3.93,3.93,y-.02,y+.02,.001,.005,'ePort','emit')
 LI=[]
 def spot(p,t,w,ang=52,col=(1,.86,.70),r=.05,head=True,blend=.7):
     l=bpy.data.lights.new('s','SPOT'); l.energy=w; l.spot_size=math.radians(ang); l.spot_blend=blend; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new('s',l); sc.collection.objects.link(o); d=(Vector(t)-Vector(p)); o.rotation_euler=d.to_track_quat('-Z','Y').to_euler(); o.location=Vector(p); LI.append(o)
@@ -128,11 +130,15 @@ def rail(s,yc,l,z=1.92):
     for y in(yc-l/2+.06,yc+l/2-.06): tube([(x,y,z),(x,y,H)],.012,'black','fix',8); tube([(x,y,z),(s*3.62,y,z)],.012,'black','fix',8)
 rail(-1,5.7,3.3);rail(1,10.4,3.6)
 for s,yc in((-1,5.7),(1,10.4)): box(s*3.37-.27,s*3.37+.27,yc-1.7,yc+1.7,0,.12,'black','fix',.01)
+for s_,ys_ in((-1,(4.4,5.7,7.0)),(1,(8.95,10.4,11.85))):
+    for q,y in enumerate(ys_):
+        x=s_*3.36; n_=5-q%2
+        for j in range(n_): d_=random.uniform(-.012,.012); box(x-.17+d_,x+.17+d_,y-.21,y+.21,.122+j*.042,.160+j*.042,('panelRed' if (j+q)%2 else 'black') if s_<0 else 'leather','fix',.015)
 # ---------------- tracksuits stage
 box(-X,-2.55,12.85,17.15,0,.12,'black','fix',.012); box(-2.56,-2.535,12.9,17.1,.03,.055,'eLed','emit')
 for y in(14.45,15.55):
     box(-X,-3.9,y-.52,y+.52,.86,2.44,'black','fix',.01); o=obj('p',[(-3.895,y-.49,.89),(-3.895,y+.49,.89),(-3.895,y+.49,2.36),(-3.895,y-.49,2.36)],[(0,1,2,3)],'eBox',None,uv=[(0,0),(1,0),(1,1),(0,1)]); o.name='poster%d'%(1 if y<15 else 2); reg(o,'poster')
-decal('TRACKSUITS',(xl,15.,2.75),*L,1.9,'dBone','decal')
+plate('TRACKSUITS',(-3.99,15.,2.86),*L,1.9,'dBone')
 for y in(13.6,16.4):
     cyl(-3.42,y,.12,1.86,.013,'steel','fix',8); cyl(-3.42,y,.12,.135,.17,'steel','fix',24)
 # ---------------- lounge, TV
@@ -177,30 +183,28 @@ for s in(-1,1):
             else: bag(x,LEN-.2,z+.035,.24,.12,.3)
 box(-1.2,1.2,LEN-.06,LEN,1.35,3.45,'black','fix',.02)
 LG=json.load(open(HERE+'/mesh/logo.json'))
-def logo3d(cx,y,cz,h,name,ex):
-    hh,ww=LG['size']; k=h/hh; cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=ex; cu.bevel_depth=.006 ; cu.bevel_resolution=1
-    for g in LG['logo']:
+def logo3d(cx,y,cz,h,name,ex,key='logo',col='eRed'):
+    hh,ww=LG['size' if key=='logo' else key+'_size']; k=h/hh; cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=ex; cu.bevel_depth=.006 ; cu.bevel_resolution=1
+    for g in LG[key]:
         for r in g:
             s=cu.splines.new('POLY'); s.points.add(len(r)-1); s.use_cyclic_u=True
             for p,(a,b) in zip(s.points,r): p.co=((a-ww/2)*k,(hh/2-b)*k,0,1)
     t=bpy.data.objects.new(name,cu); sc.collection.objects.link(t); t.rotation_euler=(math.pi/2,0,0); t.location=(cx,y,cz); bpy.context.view_layer.update()
-    me=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(t.matrix_world); bpy.data.objects.remove(t); o=bpy.data.objects.new(name,me); sc.collection.objects.link(o); me.materials.clear(); me.materials.append(mat('eRed')); 
+    me=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(t.matrix_world); bpy.data.objects.remove(t); o=bpy.data.objects.new(name,me); sc.collection.objects.link(o); me.materials.clear(); me.materials.append(mat(col)); 
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     me.uv_layers.new(name='UVMap'); return reg(o,'logo')
-logo3d(0,LEN-.11,2.42,1.75,'logo_in',.02)
+logo3d(0,LEN-.11,2.42,1.75,'logo_in',.02); logo3d(0,12.62,3.02,.74,'syla_in',.016,'syla','eRed'); [tube([(x,12.62,3.3),(x,12.62,H)],.005,'black','fix',5) for x in(-.9,.9)]
 # ---------------- fitting booth + its mirrored twin behind the glass
 M=6.25; Y0,Y1=15.1,17.3
 def bx(a,b,*r): # box in both rooms
     box(a,b,*r); a2,b2=2*M-b,2*M-a; box(a2,b2,*r)
-bx(X,M,Y0-.1,Y0,0,BH+.35,'booth','shell'); bx(X,M,Y1,Y1+.1,0,BH+.35,'booth','shell'); bx(X,M-.001,Y0,Y1,-.1,0,'floor','shell'); bx(X,M,Y0,Y1,BH+.25,BH+.35,'ceil','shell')
+bx(X,M,Y0-.1,Y0,0,BH+.35,'gP','shell'); bx(X,M,Y1,Y1+.1,0,BH+.35,'gP','shell'); bx(X,M-.001,Y0,Y1,-.1,0,'floor','shell'); bx(X,M,Y0,Y1,BH+.25,BH+.35,'ceil','shell')
 my0,my1=15.5,16.9
-for y0,y1,z0,z1 in((Y0,my0,0,BH+.25),(my1,Y1,0,BH+.25),(my0,my1,0,.10),(my0,my1,2.38,BH+.25)): box(M-.02,M+.02,y0,y1,z0,z1,'booth','shell')
-box(2*M-X,2*M-X+.1,Y0,Y1,0,BH+.25,'booth','shell')
+for y0,y1,z0,z1 in((Y0,my0,0,BH+.25),(my1,Y1,0,BH+.25),(my0,my1,0,.10),(my0,my1,2.38,BH+.25)): box(M-.02,M+.02,y0,y1,z0,z1,'gP','shell')
+box(2*M-X,2*M-X+.1,Y0,Y1,0,BH+.25,'gP','shell')
 for y0,y1,z0,z1 in((my0-.05,my0,.05,2.43),(my1,my1+.05,.05,2.43),(my0,my1,.05,.10),(my0,my1,2.38,2.43)): box(M-.05,M-.015,y0,y1,z0,z1,'black','fix')
 for y in(my0-.075,my1+.05): box(M-.045,M-.03,y,y+.025,.1,2.38,'eLed','emit'); 
 for y in(Y0+.02,Y1-.045): box(2*M-X-.3,2*M-X-.27,y,y+.025,.1,2.4,'eLed','emit')
-decal('spray',(2*M-X-e,16.2,1.72),(0,1,0),(0,0,1),2.05,'dRed','decal',.12); decal('syla',(2*M-X-e,16.25,.6),(0,1,0),(0,0,1),1.3,'dBlack','decal',-.1)
-decal('spray',(5.2,Y1-e,1.6),(1,0,0),(0,0,1),1.9,'dRed','decal',.3); decal('spray',(5.2,Y0+e,1.6),(-1,0,0),(0,0,1),1.9,'dBlack','decal',-.3); decal('spray',(2*M-5.2,Y1-e,1.6),(1,0,0),(0,0,1),1.9,'dRed','decal',.3); decal('spray',(2*M-5.2,Y0+e,1.6),(-1,0,0),(0,0,1),1.9,'dBlack','decal',-.3)
 spot((5.3,16.2,BH+.2),(5.3,16.2,0),70,110,head=False,r=.2); spot((2*M-5.3,16.2,BH+.2),(2*M-4.7,16.2,.5),110,120,head=False,r=.2)
 def curtain(y0,y1,x=X-.09,folds=7,amp=.05): 
     grid(lambda u,v:(x+amp*math.sin(u*folds*2*math.pi)+.012*math.sin(u*folds*4.3*math.pi+v*3),y0+(y1-y0)*u+.01*math.sin(v*5+u*20),.03+v*2.48),folds*12,8,'curtain','fix')
@@ -218,19 +222,16 @@ box(-1.0,1.0,.35,1.5,0,.012,'black','fix'); decal('logo',(0,.93,.016),(1,0,0),(0
 # ---------------- facade
 fz=5.6
 def fb(x0,x1,z0,z1,m='facadeB',y0=-.25,y1=0,b=0): return box(x0,x1,y0,y1,z0,z1,m,'street',b)
-fb(-5,-3.75,0,3.05); fb(3.75,5,0,3.05); fb(-1.45,-1.1,0,3.05,'black'); fb(1.1,1.45,0,3.05,'black'); fb(-3.75,-1.45,0,.45,'black'); fb(1.45,3.75,0,.45,'black'); fb(-3.75,-1.45,2.9,3.05,'black'); fb(1.45,3.75,2.9,3.05,'black'); fb(-1.1,1.1,2.72,3.05,'black')
-fb(-5,5,3.05,fz,'facadeB'); fb(-5,5,fz,fz+.22,'black',-.42); fb(-5,5,fz+.22,12.6,'brick'); fb(-5.1,5.1,12.6,12.95,'facadeB',-.5); fb(-5.1,5.1,12.95,13.06,'snow',-.5); fb(-5,5,fz+.22,fz+.27,'snow',-.42)
+fb(-5,-3.75,0,3.05,'gL'); fb(3.75,5,0,3.05,'gL'); fb(-1.45,-1.1,0,3.05,'black'); fb(1.1,1.45,0,3.05,'black'); fb(-3.75,-1.45,0,.45,'black'); fb(1.45,3.75,0,.45,'black'); fb(-3.75,-1.45,2.9,3.05,'black'); fb(1.45,3.75,2.9,3.05,'black'); fb(-1.1,1.1,2.72,3.05,'black')
+fb(-5,5,3.05,fz,'gL'); fb(-5,5,fz,fz+.22,'black',-.42);  fb(-5,5,fz+.22,fz+.27,'snow',-.42)
 fb(-1.25,1.25,3.22,5.45,'black',-.31,-.25,.01)
-for x in(-3.4,0,3.4):
-    for z in(6.6,9.6):
-        fb(x-.62,x+.62,z,z+1.9,'black',-.29,-.25); box(x-.52,x+.52,-.31,-.29,z+.1,z+1.8,'eWin' if (x,z) in((-3.4,6.6),(3.4,9.6),(0,9.6)) else 'black','emit' if (x,z) in((-3.4,6.6),(3.4,9.6),(0,9.6)) else 'street'); fb(x-.02,x+.02,z,z+1.9,'black',-.33,-.25); fb(x-.6,x+.6,z+1.15,z+1.19,'black',-.33,-.25); fb(x-.75,x+.75,z-.12,z,'facadeB',-.42); fb(x-.75,x+.75,z,z+.05,'snow',-.42)
 logo3d(0,-.40,4.34,1.95,'logo_out',.045)
-F_=((1,0,0),(0,0,1)); decal('spray',(-3.1,-.256,4.25),*F_,3.0,'dBone','decalstreet',.06); decal('spray',(3.1,-.256,4.25),*F_,3.0,'dBone','decalstreet',-.06); decal('spray',(-4.4,-.256,1.6),*F_,2.3,'dRed','decalstreet',1.5); decal('spray',(4.4,-.256,1.6),*F_,2.3,'dRed','decalstreet',-1.5)
+F_=((1,0,0),(0,0,1)); decal('logo',(-.0,-.256,.2),*F_,.01,'dBone','decalstreet'); 
 # window plinths
 for s in(-1,1): box(s*2.6-.95,s*2.6+.95,.25,1.15,0,.5,'black','fix',.01)
 for s in(-1,1): spot((s*2.6,-.0,2.95),(s*2.6,.85,1.4),120,75,head=False)
 # ground
-box(-40,40,-5,-.25,-.12,0,'paving','street'); box(-40,40,-5.15,-5,-.2,.01,'facadeB','street'); box(-40,40,-14,-5.15,-.3,-.14,'road','street'); box(-40,40,-19,-14,-.2,0,'paving','street')
+box(-40,40,-5,-.25,-.12,0,'paving',None); box(-40,40,-5.15,-5,-.2,.01,'facadeB',None); box(-40,40,-14,-5.15,-.3,-.14,'road',None); box(-40,40,-19,-14,-.2,0,'paving',None)
 rs=np.random.default_rng(2); ph=rs.random((6,3))*6.28
 def bank(y,x0,x1,w,h):
     def f(u,v):
@@ -240,7 +241,6 @@ bank(-4.6,-40,-2.6,.9,.30);bank(-4.6,2.6,40,.9,.30);bank(-14.6,-40,40,.9,.3);ban
 for x in(-36,-24,-12.5,-6.6,6.6,12.5,24,36):
   for sy,dy in((-4.3,1),(-14.8,-1)):
     if abs(x)<7 and dy<0: continue
-    cyl(x,sy,0,.5,.09,'black','street',10); cyl(x,sy,.5,4.6,.045,'black','street',8); tube([(x,sy,4.6),(x,sy-dy*.1,4.95),(x,sy-dy*.45,5.1),(x,sy-dy*.8,5.0)],.03,'black','street',6); cyl(x,sy-dy*.8,4.80,4.95,.12,'eLamp','emit',12); tube([(x,sy-dy*.8,4.94),(x,sy-dy*.8,5.06)],.17,'black','street',12)
     spot((x,sy-dy*.8,4.75),(x,sy-dy*.9,0),650,140,(1,.66,.36),.12,False,.9)
 # ---- garments in place for shadows + export list
 A=np.load(HERE+'/mesh/garments.npz')
@@ -251,8 +251,8 @@ def shell(n):
     return o
 PL=[]
 def place(n,x,y,z,yaw,**k): PL.append(dict(p=n,x=x,y=y,z=z,yaw=yaw,**k))
-for i in range(4): place('tee',-3.12,4.65+i*.7,1.80,-math.pi/2,rail=1,i=i)
-for i in range(6): place('track' if i%2 else 'sweat',3.12,8.95+i*.58,1.72,math.pi/2,rail=1,i=i)
+for i,y in enumerate((5.02,6.38)): place('tee',-3.12,y,1.80,-math.pi/2,rail=1,i=i,back=i,k=1.16)
+for i,y in enumerate((9.02,9.92,10.88,11.78)): place('track' if i>1 else 'sweat',3.12,y,1.74,math.pi/2,rail=1,i=i,back=i%2,k=1.12)
 place('tee',-3.36,13.6,1.93,-math.pi/2,set=1);place('sweat',-3.38,13.6,1.22,-math.pi/2,set=1);place('jacket',-3.36,16.4,1.95,-math.pi/2,set=2);place('track',-3.38,16.4,1.25,-math.pi/2,set=2)
 place('tee',-2.6,.7,1.95,0,win=1);place('sweat',-2.6,.73,1.24+.33,0,win=1); PL[-2]['z']=2.28; place('jacket',2.6,.7,2.30,0,win=1);place('track',2.6,.73,1.60,0,win=1); place('beanie',-1.22,19.3,1.31,0)
 json.dump(PL,open(HERE+'/mesh/place.json','w'))
@@ -260,9 +260,9 @@ occ={'tee':(.12,.003,.005)}; om={}
 for n in('tee','x'):
     m=bpy.data.materials.new('occ'+n); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(*occ.get(n,(.012,.012,.012)),1); om[n]=m
 for p in PL:
-    yw=p['yaw']+(math.radians(48) if p.get('rail') else 0)
+    yw=p['yaw']+(math.radians(14) if p.get('rail') else 0)
     for v,t,uv in shell(p['p']):
-        me=bpy.data.meshes.new('oc'); q=np.c_[v[:,0],-v[:,2],v[:,1]]; me.from_pydata(q.tolist(),[],t.tolist()); me.materials.append(om['tee' if p['p']=='tee' else 'x']); o=bpy.data.objects.new('oc',me); sc.collection.objects.link(o); o.location=(p['x'],p['y'],p['z']); o.rotation_euler=(0,0,-yw if False else yw*-1); 
+        me=bpy.data.meshes.new('oc'); q=np.c_[v[:,0],-v[:,2],v[:,1]]*p.get('k',1); me.from_pydata(q.tolist(),[],t.tolist()); me.materials.append(om['tee' if p['p']=='tee' else 'x']); o=bpy.data.objects.new('oc',me); sc.collection.objects.link(o); o.location=(p['x'],p['y'],p['z']); o.rotation_euler=(0,0,-yw if False else yw*-1); 
 # world, moonlight
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.10,.16,.34,1); w.node_tree.nodes['Background'].inputs[1].default_value=.10
 sc.render.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.max_bounces=6; c.diffuse_bounces=5; c.sample_clamp_indirect=3; c.sample_clamp_direct=5; c.caustics_reflective=False; sc.render.threads_mode='AUTO'

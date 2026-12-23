@@ -15,6 +15,7 @@ const MATS = {
   counter: [[.20, .009, .013], 'plaster'], top: [[.05, .046, .046], 'floor'], white: [[.72, .66, .56]], ribbon: [[.45, .012, .018]], kraft: [[.02, .018, .018]],
   brick: [[.085, .072, .075], 'brick'], paving: [[.20, .19, .20], 'floor'], road: [[.085, .085, .095], 'asphalt'], snow: [[.75, .77, .82]], facadeB: [[.10, .095, .10], 'concrete'],
   dBone: [[.80, .66, .45], 'decals'], dRed: [[.50, .010, .018], 'decals'], dBlack: [[.012, .010, .011], 'decals'],
+  gL: [[.5, .5, .5], 'gL'], gR: [[.5, .5, .5], 'gR'], gP: [[.5, .5, .5], 'gP'], gQ: [[.5, .5, .5], 'gQ'], gC: [[.15, .135, .135], 'gL'], ePort: [[3.2, 2.7, 2.1]],
   eLed: [[2.6, 2.15, 1.55]], eRed: [[.80, .006, .011]], eLamp: [[4, 2.5, 1.2]], eWin: [[1.05, .62, .30]],
 };
 
@@ -42,7 +43,7 @@ const garmentShader = (m, u) => {
   m.customProgramCacheKey = () => 'garment'; return m;
 };
 
-export async function createStore({ gltf, places, tex, glow, uniforms, mobile, renderer }) {
+export async function createStore({ gltf, extra, places, tex, glow, uniforms, mobile, renderer }) {
   const root = new THREE.Group(), street = new THREE.Group(), interior = new THREE.Group(); root.add(street, interior);
   const by = {}; gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(o => { if (o.isMesh) (by[o.parent && o.parent !== gltf.scene && !o.parent.isScene && o.parent.name ? o.parent.name : o.name] ||= []).push(o); });
@@ -93,7 +94,7 @@ export async function createStore({ gltf, places, tex, glow, uniforms, mobile, r
   const sprite = (p, s, c, o, parent, order = 3) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.copy(p); m.scale.set(...s, 1); m.renderOrder = order; parent.add(m); return m; };
   const g1 = sprite(V(0, -.62, 4.34), [4.6, 4.8], lin(.9, .02, .03), .55, street);
   const g2 = sprite(V(0, 21.7, 2.42), [4.4, 4.4], lin(.9, .02, .03), .42, interior);
-  for (const x of [-36, -24, -12.5, -6.6, 6.6, 12.5, 24, 36]) for (const [sy, dy] of [[-4.3, 1], [-14.8, -1]]) if (!(Math.abs(x) < 7 && dy < 0)) sprite(V(x, sy - dy * .8, 4.82), [3.2, 3.2], lin(1, .5, .2), .55, street);
+  if (by.syla_in) interior.add(new THREE.Mesh(floatGeometry(by.syla_in[0]), neon)); const g3 = sprite(V(0, 12.6, 3.02), [4.6, 2.2], lin(.9, .02, .03), .40, interior);
 
   // ---- екрани и постери
   const uvPlane = (o, m, parent = interior) => { const mesh = new THREE.Mesh(floatGeometry(o[0]), m); parent.add(mesh); return mesh; };
@@ -129,9 +130,9 @@ export async function createStore({ gltf, places, tex, glow, uniforms, mobile, r
 
   // ---- дрехи
   const geo = {}, mat = {}, heldMat = {};
-  const G = { tee: [1.12, .95, .02, 1], sweat: [1.35, .93, .045, 1], jacket: [1.4, .91, .045, 1], track: [1.4, .91, .045, 1], beanie: [1.35, .92, .03, 1], look1: [1.6, .84, .012, .55], look2: [1.6, .84, .012, .55] };
+  const G = { tee: [1.12, .95, .02, 1], sweat: [1.35, .93, .045, 1], jacket: [1.4, .91, .045, 1], track: [1.4, .91, .045, 1], beanie: [1.35, .92, .03, 1] };
   const mk = (n, side, held) => { const f = n === 'beanie' ? 'beanie' : `${n}_${side}`, [a, b, c, d] = G[n];
-    const m = garmentShader(new THREE.MeshBasicMaterial({ map: tex[f], toneMapped: false, transparent: held || n.startsWith('look') }), { uGain: { value: a }, uGamma: { value: b }, uRim: { value: c }, uLit: { value: d } }); if (n.startsWith('look')) m.alphaTest = .02; return m; };
+    const m = garmentShader(new THREE.MeshBasicMaterial({ map: tex[f], toneMapped: false, transparent: held }), { uGain: { value: a }, uGamma: { value: b }, uRim: { value: c }, uLit: { value: d } }); return m; };
   for (const n of Object.keys(G)) for (const s of 'fb') { geo[`${n}_${s}`] = floatGeometry(by[`${n}_${s}`][0]); mat[`${n}_${s}`] = mk(n, s, false); if (PRODUCTS[n]) heldMat[`${n}_${s}`] = mk(n, s, true); }
   const garment = (n, held) => { const g = new THREE.Group(); for (const s of 'fb') { const m = new THREE.Mesh(geo[`${n}_${s}`], (held ? heldMat : mat)[`${n}_${s}`]); if (held) m.renderOrder = 21; g.add(m); } g.userData.p = n; return g; };
   const size = n => geo[`${n}_f`].boundingBox.getSize(new THREE.Vector3());
@@ -144,17 +145,44 @@ export async function createStore({ gltf, places, tex, glow, uniforms, mobile, r
   for (const p of places) {
     const pivot = new THREE.Group(), g = garment(p.p); pivot.position.copy(V(p.x, p.y, p.rail ? 1.92 : p.z)); pivot.rotation.y = -p.yaw; pivot.add(g);
     const s = size(p.p), it = { ...p, pivot, g, home: pivot.position.clone(), yaw0: -p.yaw, yaw: 0, vy: 0, hover: 0, rest: 0, sizeId: p.i };
-    if (p.rail) { g.position.y = p.z - 1.92; it.rest = p.x < 0 ? -.86 : .86; if (p.i % 4 >= 2 && p.p === 'tee') it.rest += Math.PI; if (p.p !== 'tee' && p.i >= 3) it.rest += Math.PI; it.yaw = it.rest; const h1 = new THREE.Mesh(hook, wire), h2 = new THREE.Mesh(p.p === 'tee' ? shoulders : clip, wire); pivot.add(h1, h2); if (p.p === 'tee') h2.position.y = .0; else h2.position.y = -.035; }
+    const k = it.k = p.k || 1; g.scale.setScalar(k);
+    if (p.rail) { g.position.y = p.z - 1.92; it.rest = (p.x < 0 ? -.24 : .24) * (p.i % 2 ? -1 : 1) + (p.back ? Math.PI : 0); it.yaw = it.rest; const h1 = new THREE.Mesh(hook, wire), h2 = new THREE.Mesh(p.p === 'tee' ? shoulders : clip, wire); h2.scale.setScalar(k); pivot.add(h1, h2); if (p.p === 'tee') h2.position.y = .0; else h2.position.y = -.035; }
     if (p.p === 'beanie') { g.position.y = -.02; pivot.position.y -= .05; }
-    if (p.rail || p.set) { const w = p.set ? s.x * .95 : p.p === 'tee' ? .66 : .56; const b = new THREE.Mesh(new THREE.PlaneGeometry(w, s.y), pickMat); b.position.set(0, g.position.y - s.y / 2, .12); const holder = new THREE.Group(); holder.position.copy(it.home); holder.rotation.y = it.yaw0; holder.add(b); interior.add(holder); b.userData.item = it; pick.push(b); }
+    if (p.rail || p.set) { const w = p.set ? s.x * .95 : (p.p === 'tee' ? .98 : .62) * k; const b = new THREE.Mesh(new THREE.PlaneGeometry(w, s.y * k), pickMat); b.position.set(0, g.position.y - s.y * k / 2, .12); const holder = new THREE.Group(); holder.position.copy(it.home); holder.rotation.y = it.yaw0; holder.add(b); interior.add(holder); b.userData.item = it; pick.push(b); }
     interior.add(pivot); stock.push(it);
   }
 
   // ---- човекът в огледалото
   const looks = {}; const fig = new THREE.Group(); fig.position.copy(V(7.72, 16.2, .01)); fig.rotation.y = -Math.PI / 2; interior.add(fig);
   const spin = new THREE.Group(); fig.add(spin);
-  for (const n of ['look1', 'look2']) { const g = garment(n); g.visible = false; spin.add(g); looks[n] = g; }
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: 0x000000, transparent: true, opacity: .8, depthWrite: false })); sh.position.y = .004; fig.add(sh);
+  // снимката е опъната върху релеф с дълбочина; стъпалата не мърдат, тялото диша и пренася тежест
+  const sway = { uT: uniforms.t, uAmp: { value: 1 } }, body = {};
+  for (const n of ['look1', 'look2']) { const g = new THREE.Group(); body[n] = {};
+    for (const sd of 'fb') { const e = extra[`${n}_${sd}`], geo_ = new THREE.BufferGeometry(); geo_.setAttribute('position', new THREE.BufferAttribute(e.p, 3)); geo_.setAttribute('uv', new THREE.BufferAttribute(e.uv, 2)); geo_.setIndex(new THREE.BufferAttribute(e.i, 1)); geo_.computeVertexNormals();
+      const m = new THREE.MeshBasicMaterial({ map: tex[`${n}_${sd}`], transparent: true, alphaTest: .03, toneMapped: false, side: THREE.DoubleSide }), seed = n === 'look1' ? 0 : 2.1;
+      m.onBeforeCompile = q => { Object.assign(q.uniforms, sway);
+        q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uAmp; varying vec3 vN2; varying float vH;').replace('#include <begin_vertex>', `#include <begin_vertex>
+          { float h=position.y, T=uT+${seed.toFixed(1)}, a=uAmp; float up=smoothstep(.10,1.05,h), sh=smoothstep(.95,1.45,h), hd=smoothstep(1.42,1.62,h);
+            float w=sin(T*.62)+.35*sin(T*1.13+1.); transformed.x+=a*(w*.013*up - w*.006*sh + sin(T*.47+.6)*.010*hd); transformed.z+=a*(sin(T*1.55)*.0055*smoothstep(1.0,1.25,h)*(1.-hd*.6) + sin(T*.41)*.010*sh); transformed.y+=a*sin(T*1.55)*.0035*sh; }`)
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvN2=normalize(mat3(modelMatrix)*normal); vH=position.y;');
+        q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN2; varying float vH;').replace('#include <map_fragment>', `#include <map_fragment>
+          { vec3 N=normalize(vN2)*(gl_FrontFacing?1.:-1.); float side=abs(N.z), top=max(N.y,0.); diffuseColor.rgb=pow(max(diffuseColor.rgb,vec3(1e-5)),vec3(.94))*(1.16+.22*side+.28*top)*mix(.62,1.,smoothstep(-.02,.45,vH)); }`); };
+      m.customProgramCacheKey = () => 'body' + n; const me = new THREE.Mesh(geo_, m); me.frustumCulled = false; me.renderOrder = 2; me.visible = sd === 'f';
+      const h = new THREE.Group(); h.add(me); me.position.y = -.012; for (const [x, z] of e.feet) for (const [w, d, o] of [[.62, .52, .75], [.30, .42, .95]]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: 0x000000, transparent: true, opacity: o, depthWrite: false })); c.position.set(x, .004, z - .085); c.renderOrder = 1; h.add(c); }
+      h.visible = sd === 'f'; me.visible = true; g.add(h); body[n][sd] = { h, m }; }
+    g.visible = false; spin.add(g); looks[n] = g; }
+  const showSide = back => { for (const n in body) { body[n].f.h.visible = !back; body[n].b.h.visible = back; } }, lookLight = v => { for (const n in body) for (const q of 'fb') body[n][q].m.color.setScalar(v); };
+
+  // ---- хвърлена на плота дреха: от гладка (0) до намачкана (1)
+  const layGeo = {}, layMat = {};
+  for (const n of ['tee', 'sweat', 'jacket', 'track']) { const e = extra['lay_' + n], q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(e.p, 3)); q.setAttribute('flat0', new THREE.BufferAttribute(e.f, 3)); q.setAttribute('uv', new THREE.BufferAttribute(e.uv, 2)); q.setAttribute('ao', new THREE.BufferAttribute(e.ao, 1)); q.setIndex(new THREE.BufferAttribute(e.i, 1)); q.computeVertexNormals(); layGeo[n] = q; }
+  const laid = n => { const [a, b, c] = G[n], m = new THREE.MeshBasicMaterial({ map: tex[n + '_f'], toneMapped: false, side: THREE.DoubleSide }), u = { uM: { value: 1 } };
+    m.onBeforeCompile = q => { Object.assign(q.uniforms, u);
+      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 flat0; attribute float ao; uniform float uM; varying vec3 vN2,vW2; varying float vA;').replace('#include <begin_vertex>', 'vec3 transformed=mix(flat0,position,uM);').replace('#include <project_vertex>', '#include <project_vertex>\nvN2=normalize(mat3(modelMatrix)*mix(vec3(0.,0.,1.),normal,uM)); vW2=(modelMatrix*vec4(transformed,1.)).xyz; vA=mix(1.,ao,uM);');
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN2,vW2; varying float vA;').replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 N=normalize(vN2)*(gl_FrontFacing?1.:-1.); vec3 L=normalize(vec3(-.55,.62,.38)); float d=max(dot(N,L),0.); float r=pow(1.-max(dot(N,normalize(cameraPosition-vW2)),0.),3.); vec3 c=pow(max(diffuseColor.rgb,vec3(1e-5)),vec3(${b.toFixed(3)}))*${a.toFixed(3)}; diffuseColor.rgb=c*(.42+1.12*d)*mix(.45,1.06,smoothstep(.35,1.05,vA))+vec3(1.,.8,.62)*${c.toFixed(3)}*r*.8; }`); };
+    m.customProgramCacheKey = () => 'laid' + n; const g = new THREE.Group(), me = new THREE.Mesh(layGeo[n], m); me.rotation.x = -Math.PI / 2; const s = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: 0x000000, transparent: true, opacity: .6, depthWrite: false })); s.position.y = .003; g.add(s, me); g.userData = { p: n, m: u.uM, half: -e0(n) }; return g; };
+  const e0 = n => { const b = layGeo[n].boundingBox || (layGeo[n].computeBoundingBox(), layGeo[n].boundingBox); return b.min.y; };
 
   // ---- коледна украса
   const festive = new THREE.Group(), festiveOut = new THREE.Group(); interior.add(festive); street.add(festiveOut);
@@ -181,7 +209,6 @@ export async function createStore({ gltf, places, tex, glow, uniforms, mobile, r
     for (let i = 0; i < 6; i++) { const y = 2.2 + i * 3.1, s = i % 2 ? 1 : -1; strand(bulbs.in, [s * 3.9, y, 3.36], [-s * 3.9, y + 3.1, 3.36], .34, 24, .05); }
     strand(bulbs.in, [-1.95, 18.86, 1.0], [0, 18.86, 1.0], .13, 16, .034); strand(bulbs.in, [0, 18.86, 1.0], [1.95, 18.86, 1.0], .13, 16, .034);
     for (const s of [-1, 1]) { strand(bulbs.out, [s * 3.75, -.32, 3.0], [s * 1.3, -.32, 3.0], .14, 20, .06); strand(bulbs.out, [s * 5, -.46, 5.55], [0, -.46, 5.75], .22, 36, .065); }
-    strand(bulbs.out, [-5, -1.2, 5.3], [-24, -4.3, 5.1], 1.1, 46, .075); strand(bulbs.out, [5, -1.2, 5.3], [24, -4.3, 5.1], 1.1, 46, .075);
     // венци на вратите
     for (const d of doors) { const im = new THREE.InstancedMesh(card, firM, 56), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < 56; i++) { const a = i / 56 * 6.283; o.position.set(Math.cos(a) * .2, Math.sin(a) * .2, .03 + r() * .03); o.rotation.set(0, 0, a - 1.57 + (i % 2 ? 1.0 : 2.0) + (r() - .5) * .5); o.scale.set(.16, .17, .17); o.updateMatrix(); im.setMatrixAt(i, o.matrix); const k = .8 + r() * .5; im.setColorAt(i, c.setRGB(k, k, k)); } im.position.set(0, 1.72, .02); im.frustumCulled = false; d.add(im);
       const b = new THREE.InstancedMesh(ball, bm, 10); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .3; o.rotation.set(0, 0, 0); o.position.set(Math.cos(a) * .2, Math.sin(a) * .2, .09); o.scale.setScalar(.021); o.updateMatrix(); b.setMatrixAt(i, o.matrix); b.setColorAt(i, i % 3 ? c.setRGB(.62, .012, .02) : c.setRGB(.75, .58, .36)); } b.position.set(0, 1.72, .02); b.frustumCulled = false; d.add(b); }
@@ -203,5 +230,5 @@ export async function createStore({ gltf, places, tex, glow, uniforms, mobile, r
     const rt = new THREE.WebGLCubeRenderTarget(mobile ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const cam = new THREE.CubeCamera(.05, 60, rt); cam.position.set(0, 1.7, -11); scene.add(cam); cam.update(renderer, scene); scene.remove(cam); reflect.cube.value = rt.texture; reflect.on.value = 1;
   };
   let flick = 0;
-  return { root, street, interior, stock, pick, garment, size, looks, spin, fig, dim, till, setDoor, captureReflections, mats, tick(t, dt) { flick = .93 + .05 * Math.sin(t * 2.1) + (Math.sin(t * 37) > .985 ? -.25 : 0); neon.color.copy(neonC).multiplyScalar(Math.min(1, flick + .06)); g1.material.opacity = .55 * flick; g2.material.opacity = .42 * flick; } };
+  return { root, street, interior, stock, pick, garment, size, looks, spin, fig, dim, till, setDoor, laid, showSide, lookLight, sway, captureReflections, mats, tick(t, dt) { flick = .93 + .05 * Math.sin(t * 2.1) + (Math.sin(t * 37) > .985 ? -.25 : 0); neon.color.copy(neonC).multiplyScalar(Math.min(1, flick + .06)); g1.material.opacity = .55 * flick; g2.material.opacity = .42 * flick; g3.material.opacity = .40 * flick; } };
 }

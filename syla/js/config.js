@@ -4,6 +4,7 @@ export const SHOP = {
   orderEndpoint: '',
   sizes: ['S', 'M', 'L', 'XL'],
   bundleDiscount: 5,           // € отстъпка за всеки пълен комплект
+  contact: { phone: '', email: '', instagram: '' }, // попълненото се показва в „Помощ“
   holiday: true,               // коледна елха, венци и лампички
 };
 

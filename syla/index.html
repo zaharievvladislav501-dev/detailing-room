@@ -22,24 +22,28 @@
 
 <header>
   <a class="logo" href="#vhod" data-go="0" aria-label="SYLA 24, към входа"><img src="img/logo.webp" alt="" width="36" height="50"></a>
+  <div class="tools"><button type="button" data-panel="list">Всички дрехи</button><button type="button" data-panel="help">Помощ</button><button type="button" id="sound" aria-pressed="false">Звук</button></div>
   <nav aria-label="Магазин">
     <button type="button" data-go="1">T-shirts</button><button type="button" data-go="2">Pants</button><button type="button" data-go="3">Tracksuits</button><button type="button" data-fit="">Пробна</button><button type="button" data-go="5" data-cash>Каса <b data-count hidden>0</b></button>
   </nav>
 </header>
 <button type="button" id="skip">Направо в магазина</button>
+<div id="steps" role="group" aria-label="Придвижване из магазина"><button type="button" id="prev">Назад</button><button type="button" id="next">Напред</button></div>
+<div id="toast" role="status"></div>
 
 <main>
   <section id="vhod" class="stop"><div class="in">
     <h1><img src="img/syla.webp" alt="SYLA" width="1974" height="562"></h1>
     <p>Разгледай дрехите, пробвай ги в съблекалнята и плати на касата.</p>
-    <p class="hint">Скролвай навътре</p>
+    <div class="acts"><button type="button" class="cta" data-go="1">Влез при дрехите</button><button type="button" class="ghost" data-panel="list">Всички дрехи и цени</button></div>
+    <p class="hint">Или скролвай навътре</p>
   </div></section>
   <section id="tshirts" class="stop"><div class="in">
-    <h2>T-shirts</h2><p>Една тениска, четири размера на рейката. <span class="m">Мини с мишката и се обръща към теб.</span><span class="t">Докосни я, за да я свалиш от рейката.</span></p>
+    <h2>T-shirts</h2><p>Една тениска, отпред и в гръб. <span class="m">Кликни я, за да я свалиш от рейката.</span><span class="t">Докосни я, за да я свалиш от рейката.</span></p>
     <div class="tags"><button type="button" data-open="red:tee"><img src="img/th_tee_f.webp" alt=""><span>Червена тениска</span><b>39 €</b></button></div>
   </div></section>
   <section id="pants" class="stop"><div class="in">
-    <h2>Pants</h2><p>Две черни долнища. Едното върви с тениската, другото е от екипа.</p>
+    <h2>Pants</h2><p>Две черни долнища, всяко отпред и в гръб. Едното върви с тениската, другото с горнището.</p>
     <div class="tags"><button type="button" data-open="red:sweat"><img src="img/th_sweat_f.webp" alt=""><span>Черно долнище</span><b>48 €</b></button><button type="button" data-open="black:track"><img src="img/th_track_f.webp" alt=""><span>С червен надпис</span><b>65 €</b></button></div>
   </div></section>
   <section id="tracksuits" class="stop"><div class="in">
@@ -53,7 +57,7 @@
   <section id="kasa" class="stop"><div class="in">
     <h2>Каса</h2><p>Дрехите, които си взел, те чакат на плота.</p>
     <div class="acts"><button type="button" class="cta" data-go="5" data-cash>Към плащане</button><button type="button" class="ghost" data-go="1">Обратно при тениските</button></div>
-    <footer><span>© 2026 SYLA</span><button type="button" id="replay">Пусни влизането отначало</button></footer>
+    <footer><span>© 2026 SYLA</span><button type="button" id="replay">Пусни влизането отначало</button><button type="button" data-panel="help">Помощ и авторство</button></footer>
   </div></section>
 </main>
 
@@ -65,6 +69,25 @@
   <div id="p-parts" role="group" aria-label="Какво взимаш"></div>
   <fieldset id="p-sizes" class="sizes"></fieldset>
   <div class="acts"><button type="button" class="cta" id="p-buy">Купи</button><button type="button" class="ghost" data-fit="" id="p-fit">Пробвай</button><button type="button" class="ghost" id="p-flip">Виж гърба</button></div>
+  <div class="pager"><button type="button" id="p-prev">Предишна дреха</button><button type="button" id="p-next">Следваща дреха</button></div>
+</aside>
+
+<aside id="list" class="panel" inert aria-labelledby="l-name">
+  <div class="top"><h2 id="l-name" tabindex="-1">Всички дрехи</h2><button type="button" class="close" data-close="list">Затвори</button></div>
+  <fieldset id="l-sizes" class="sizes"></fieldset>
+  <ul id="l-items"></ul>
+  <button type="button" class="cta wide" data-go="5" data-cash>Към касата <span data-count hidden>0</span></button>
+</aside>
+
+<aside id="help" class="panel" inert aria-labelledby="h-name">
+  <div class="top"><h2 id="h-name" tabindex="-1">Помощ</h2><button type="button" class="close" data-close="help">Затвори</button></div>
+  <h3>Как се пазарува</h3><p>Свали дреха от рейката, избери размер и натисни „Купи“. Дрехата отива на плота при касата. Можеш да избереш и от „Всички дрехи“, без да обикаляш.</p>
+  <h3>Придвижване</h3><p>Скролвай или използвай „Назад“ и „Напред“. Менюто те води направо до рейката, пробната или касата. С Esc затваряш всеки прозорец.</p>
+  <h3>Комплекти</h3><p>Когато горе и долу са от един екип, касата сама сваля 5 €.</p>
+  <h3>Плащане и доставка</h3><p>Плащаш на куриера при получаване. Доставката се таксува отделно от цената на дрехите.</p>
+  <h3>Връщане</h3><p>При покупка онлайн имаш право да се откажеш до 14 дни след получаването.</p>
+  <div id="contact" hidden><h3>Връзка с нас</h3><p id="contact-lines"></p></div>
+  <details><summary>Автори на 3D моделите на града</summary><p>Моделите са от Sketchfab с лиценз <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, преработени за нощна сцена.</p><ul><li><a href="https://sketchfab.com/3d-models/brownstone-building-set-low-poly-model-b15e6344acd844eabc823e1cc8332574" target="_blank" rel="noopener">Brownstone Building Set</a>, Daniel Zhabotinsky</li><li><a href="https://sketchfab.com/3d-models/downtown-buildings-set-low-poly-model-7378e7fb9c914c39880d9913a6f4e1d6" target="_blank" rel="noopener">Downtown Buildings Set</a>, Daniel Zhabotinsky</li><li><a href="https://sketchfab.com/3d-models/bmw-e46-1998-ecc42a37c7e2409b9fd05665512843ce" target="_blank" rel="noopener">BMW E46 1998</a>, slowpoly</li><li><a href="https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-1997-7558ef08987d4a22bd317ac1fae12c1f" target="_blank" rel="noopener">Mitsubishi Lancer Evolution 1997</a>, slowpoly</li><li><a href="https://sketchfab.com/3d-models/tesla-model-s-plaid-2023-aec912ed367b4aebacc8676922f42beb" target="_blank" rel="noopener">Tesla model S Plaid 2023</a>, slowpoly</li><li><a href="https://sketchfab.com/3d-models/audi-a4-b9-single-mesh-static-prop-d9b608298ef64cc5813286bc63629c8e" target="_blank" rel="noopener">Audi A4 (B9)</a>, Dester</li><li><a href="https://sketchfab.com/3d-models/mercedes-benz-190-w201-low-poly-3d-model-201d05b873da4c5d801670c1b5ddc7c7" target="_blank" rel="noopener">Mercedes-Benz 190 (W201)</a>, Yuriy Melnikov</li><li><a href="https://sketchfab.com/3d-models/old-street-lamp-4a362ebad74d4ef49fa5b325b3295dbd" target="_blank" rel="noopener">Old Street Lamp</a>, MediaVisionLabs</li></ul></details>
 </aside>
 
 <aside id="fitting" class="panel" inert aria-labelledby="f-name">
