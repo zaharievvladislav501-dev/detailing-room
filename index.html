@@ -54,7 +54,7 @@
   </script>
   <link rel="preload" as="image" href="assets/img/intro-land.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/img/intro-port.webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
-  <!-- The car starts downloading at once, all in parallel, instead of one file after another -->
+  <!-- The 3D scene starts downloading at once, all in parallel. The car of the scroll story comes later (desktop only). -->
   <link rel="modulepreload" href="js/hero.js">
   <link rel="modulepreload" href="js/car-detail.js">
   <link rel="modulepreload" href="assets/vendor/three/three.module.js">
@@ -65,10 +65,7 @@
   <link rel="modulepreload" href="assets/vendor/three/addons/geometries/DecalGeometry.js">
   <link rel="modulepreload" href="assets/vendor/three/addons/utils/BufferGeometryUtils.js">
   <link rel="modulepreload" href="assets/vendor/three/addons/utils/SkeletonUtils.js">
-  <link rel="preload" href="assets/models/car.glb" as="fetch" crossorigin>
-  <link rel="preload" href="assets/vendor/draco/draco_wasm_wrapper.js" as="fetch" crossorigin>
-  <link rel="preload" href="assets/vendor/draco/draco_decoder.wasm" as="fetch" crossorigin>
-  <link rel="preload" href="assets/models/car_ao.png" as="image" crossorigin>
+  <link rel="preload" href="assets/models/logo.json" as="fetch" crossorigin>
 </head>
 <body class="is-intro">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">

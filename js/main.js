@@ -282,7 +282,7 @@ async function initHero() {
 
   try {
     const { createHero } = await import('./hero.js');
-    hero = createHero(canvas, { modelUrl: SITE.carModel, lowPower: isMobile, onDemand: isMobile });
+    hero = createHero(canvas, { modelUrl: SITE.carModel, logoUrl: SITE.logoModel, lowPower: isMobile, onDemand: isMobile });
     await hero.load((p) => { bar.style.transform = `scaleX(${p})`; });
   } catch (err) {
     console.error(err);
@@ -296,9 +296,10 @@ async function initHero() {
 
   const s = hero.state;
   const portrait = window.innerWidth / window.innerHeight < 0.8;
+  // The logo faces the camera head-on: centred above the copy on a phone, right of it on a wide screen.
   const FINAL = portrait
-    ? { angle: Math.PI * 3 + 0.2, radius: 8.1, height: 1.3, ty: 0.15 - Math.min(1, Math.max(0, (820 - window.innerHeight) / 160)) * 0.5, tz: 0.4, tx: -0.25, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 }
-    : { angle: Math.PI * 3 + 0.55, radius: 6.6, height: 1.15, ty: 1.0, tz: 0.15, tx: 0.45, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 };
+    ? { angle: Math.PI * 3, radius: 7.4, height: 1.55, ty: 0.55, tz: 0, tx: 0, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 }
+    : { angle: Math.PI * 3, radius: 7.6, height: 1.45, ty: 1.45, tz: 0, tx: 0.95, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 };
 
   // Render only while the car is on screen.
   new IntersectionObserver(([e]) => (e.isIntersecting ? hero.start() : hero.stop())).observe(storyOn ? show : section);
@@ -448,10 +449,11 @@ function initStory(hero, show, heroSection) {
   let lastActive = -2, ctaOn = false, inStory = true;
   const paint = () => {
     const t = s.t;
-    const out = smooth(2.4, 3.6, t), back = smooth(21.2, 22.4, t);
+    // The big wordmark belongs to the car's finale; the hero has the logo.
+    const back = smooth(21.2, 22.4, t);
     wordWrap.forEach((w) => {
-      w.style.opacity = Math.max(1 - out, back);
-      w.style.transform = `translate3d(0,${-out * 60 * (1 - back)}px,0)`;
+      w.style.opacity = back;
+      w.style.transform = `translate3d(0,${(1 - back) * 40}px,0)`;
     });
     const v = [
       fade(stages[0], 5.0, 5.8, 9.2, 9.8, t),

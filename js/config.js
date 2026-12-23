@@ -74,4 +74,5 @@ export const SITE = {
   // 3D модел за началния екран. Сменете с .glb файл на BMW X6, когато е наличен.
   // Моделът трябва да е ориентиран с предницата към +Z и колелата на земята.
   carModel: 'assets/models/car.glb',
+  logoModel: 'assets/models/logo.json',  // 3D logo of the intro (outlines from the studio's logo)
 };

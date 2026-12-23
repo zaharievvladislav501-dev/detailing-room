@@ -1,6 +1,8 @@
 /*
   Hero scene: a dark detailing bay, three overhead spots, a green rim and a
-  studio environment that lands as reflections on black paint.
+  studio environment that lands as reflections on brushed metal and black paint.
+  The intro shows the studio's 3D logo; the car for the scroll story is loaded
+  afterwards (desktop only) and takes over in a short blackout on the first scroll.
   The intro choreography lives in main.js; it only tweens `state`.
 */
 import * as THREE from 'three';
@@ -13,7 +15,7 @@ import { detailCar } from './car-detail.js';
 const GREEN = new THREE.Color('#3cf28c');
 const SPOT_WHITE = new THREE.Color('#f1fff7');
 
-export function createHero(canvas, { modelUrl, lowPower = false, onDemand = false } = {}) {
+export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDemand = false } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: true, alpha: true, powerPreference: 'high-performance',
   });
@@ -129,7 +131,62 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
     }),
   };
 
-  function load(onProgress) {
+  /* ── Logo: outlines from logo.json, extruded into brushed silver and gold ── */
+  const LOGO_H = 2.36;           // metres, DETAILING top to ROOM bottom
+  const LOGO_Y = 0.32 + LOGO_H / 2;
+  const logoGroup = new THREE.Group();
+  logoGroup.rotation.y = Math.PI; // faces the camera's final position (−z)
+  logoGroup.position.y = LOGO_Y;
+  scene.add(logoGroup);
+  let logoMirror = null;
+  const metal = {
+    silver: new THREE.MeshPhysicalMaterial({ color: 0xd4d9dd, metalness: 1, roughness: 0.24, anisotropy: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.12 }),
+    gold: new THREE.MeshPhysicalMaterial({ color: 0xe0b260, metalness: 1, roughness: 0.27, anisotropy: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.12 }),
+  };
+  // The logo reflects its own neutral studio (softboxes, no green), so silver reads silver and gold gold.
+  const logoEnv = pmrem.fromScene(buildLogoStudio(), 0.02).texture;
+  Object.values(metal).forEach((m) => { m.envMap = logoEnv; m.envMapIntensity = 0; });
+  async function loadLogo() {
+    const data = await (await fetch(logoUrl)).json();
+    const unit = LOGO_H / 712;
+    data.parts.forEach((part) => {
+      const shapes = part.shapes.map((sh) => {
+        const shape = new THREE.Shape(sh.o.map(([x, y]) => new THREE.Vector2(x, y)));
+        shape.holes = sh.h.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+        return shape;
+      });
+      const geo = new THREE.ExtrudeGeometry(shapes, part.text
+        ? { depth: 9, bevelEnabled: true, bevelThickness: 2.2, bevelSize: 1.3, bevelSegments: 2, curveSegments: 4 }
+        : { depth: 14, bevelEnabled: true, bevelThickness: 3, bevelSize: 2.6, bevelSegments: 3, curveSegments: 4 });
+      geo.translate(0, 0, -(part.text ? 4.5 : 7) + (part.z || 0));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, metal[part.mat]);
+      m.scale.setScalar(unit);
+      logoGroup.add(m);
+    });
+    if (!lowPower) {
+      logoMirror = logoGroup.clone();
+      logoMirror.scale.y = -1;
+      logoMirror.position.y = -LOGO_Y;
+      logoMirror.renderOrder = 0;
+      scene.add(logoMirror);
+    }
+  }
+
+  async function load(onProgress) {
+    await loadLogo();
+    if (onProgress) onProgress(0.92);
+    await nextFrame();
+    await warmUp();
+  }
+
+  let carLoading = null, carReady = false;
+  function loadCar() {
+    if (!carLoading) carLoading = loadCarModel().then(() => { carReady = true; dirty = true; });
+    return carLoading;
+  }
+
+  function loadCarModel() {
     const draco = new DRACOLoader().setDecoderPath('assets/vendor/draco/');
     draco.preload(); // the decoder gets ready while the model downloads
     const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
@@ -185,13 +242,15 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
         draco.dispose();
         car.updateMatrixWorld(true);
         story.attach({ car, body, wheel, bodyMat: materials.body });
-        if (onProgress) onProgress(0.92);
+        carGroup.visible = false;
+        if (mirror) mirror.visible = false;
         await nextFrame();
-        await warmUp();
+        // compile the car's shaders now, while it is still hidden, not on the first scroll
+        carGroup.visible = true; if (mirror) mirror.visible = true;
+        try { renderer.compile(scene, camera); } catch { /* first render compiles instead */ }
+        carGroup.visible = false; if (mirror) mirror.visible = false;
         resolve();
-      } catch (err) { reject(err); } }, (e) => {
-        if (onProgress && e.total) onProgress(Math.min(0.85, e.loaded / e.total * 0.85));
-      }, reject);
+      } catch (err) { reject(err); } }, undefined, reject);
     });
   }
 
@@ -215,7 +274,7 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
   /* ── State driven by GSAP ── */
   const state = {
     angle: Math.PI + 1.25, radius: 10.5, height: 2.6,
-    tx: 0, ty: 0.55, tz: 0,
+    tx: 0, ty: 1.2, tz: 0,
     s0: 0, s1: 0, s2: 0, rim: 0, env: 0,
     scroll: 0, px: 0, py: 0,
     t: 0, // story time in seconds; 0 = hero only (see STORY below)
@@ -248,13 +307,28 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
     const y = state.height + state.py * 0.12 + sc * 0.9;
     orbitPos.set(Math.sin(a) * r, y, Math.cos(a) * r);
     orbitTgt.set(state.tx, state.ty + sc * 0.15, state.tz);
-    const fx = story.apply(state.t, t, camera, orbitPos, orbitTgt, fit);
+    // Logo ↔ car: the first scroll dims the bay, the logo lifts away and the car is there.
+    const st = state.t;
+    const onLogo = !carReady || st < SWAP;
+    const lift = carReady ? smooth01(STORY.start, SWAP, st) : 0;
+    logoGroup.visible = onLogo;
+    if (logoMirror) logoMirror.visible = onLogo;
+    carGroup.visible = !onLogo;
+    if (mirror) mirror.visible = !onLogo;
+    logoGroup.position.y = LOGO_Y + lift * lift * 0.9 + (onDemand || still ? 0 : Math.sin(t * 0.7) * 0.025);
+    logoGroup.rotation.y = Math.PI + lift * lift * 0.7;
+    if (logoMirror) { logoMirror.position.y = -logoGroup.position.y; logoMirror.rotation.y = logoGroup.rotation.y; }
+    const dim = carReady ? (st < SWAP ? 1 - smooth01(STORY.start, SWAP - 0.05, st) : smooth01(SWAP + 0.05, SWAP + 0.6, st)) : 1;
+    const fx = onLogo
+      ? story.apply(STORY.start, t, camera, orbitPos, orbitTgt, fit)
+      : story.apply(st, t, camera, orbitPos, orbitTgt, fit);
 
     const level = [state.s0, state.s1, state.s2];
     spots.forEach((s, i) => { s.intensity = level[i] * 95 * (1 - sc * 0.5) * fx.spot; });
     cones.forEach((c, i) => { c.material.uniforms.uOpacity.value = level[i] * (1 - sc * 0.7) * fx.cone; });
-    rims.forEach((s, i) => { s.intensity = state.rim * (i === 2 ? 4 : 9) * fx.rim; });
-    renderer.toneMappingExposure = fx.exposure;
+    rims.forEach((s, i) => { s.intensity = state.rim * (i === 2 ? 4 : 9) * fx.rim * (onLogo ? 0.12 : 1); });
+    metal.silver.envMapIntensity = metal.gold.envMapIntensity = state.env * 1.15;
+    renderer.toneMappingExposure = fx.exposure * (0.02 + 0.98 * dim * dim);
     if (detail) detail.glow.intensity = fx.inside * 0.45;
     scene.environmentIntensity = state.env * 1.05;
     hemi.intensity = state.env * 0.08;
@@ -290,7 +364,7 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (onDemand) {
-      const k = `${state.angle},${state.radius},${state.height},${state.tx},${state.ty},${state.tz},${state.s0},${state.s1},${state.s2},${state.rim},${state.env},${state.scroll},${state.t}`;
+      const k = `${state.angle},${state.radius},${state.height},${state.tx},${state.ty},${state.tz},${state.s0},${state.s1},${state.s2},${state.rim},${state.env},${state.scroll},${state.t},${carReady}`;
       if (k === lastKey && !dirty) return;
       lastKey = k;
     }
@@ -306,9 +380,9 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
   window.addEventListener('resize', resize);
 
   return {
-    state, load, start, stop, resize,
+    state, load, loadCar, start, stop, resize,
     invalidate: () => { dirty = true; },
-    prepareStory: () => story.prepare().then(() => { dirty = true; }),
+    prepareStory: () => loadCar().then(() => story.prepare()).then(() => { dirty = true; }),
     renderOnce: () => { update(); renderer.render(scene, camera); },
     // QA/build: one frame at a given size and framing, as a PNG (used to make the instant poster)
     snapshot: (w, h, f) => {
@@ -319,7 +393,7 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
       renderer.setPixelRatio(dprSteps[dprStep]); lastW = 0; resize(); dirty = true;
       return url;
     },
-    debug: { scene, camera, carGroup, THREE, renderer },
+    debug: { scene, camera, carGroup, logoGroup, THREE, renderer },
   };
 }
 
@@ -332,6 +406,8 @@ export function createHero(canvas, { modelUrl, lowPower = false, onDemand = fals
     15.4–20.2  interior: camera drops into the cabin
     20.2–22.8  back to the front, lights surge (CTA)                         */
 export const STORY = { start: 2.4, end: 22.8, stages: [7.2, 12.6, 17.6, 22.8] };
+const SWAP = 3.0; // story time when the logo gives way to the car (in the dark)
+const smooth01 = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 function createStory(scene, { lowPower }) {
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -590,6 +666,31 @@ function swirlTexture() {
 }
 
 /* A small studio: overhead softboxes, green strips low on the walls. */
+function buildLogoStudio() {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0x050505);
+  const box = (w, h, d, k, x, y, z, color = '#ffffff') => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) }));
+    m.position.set(x, y, z); s.add(m);
+  };
+  // behind the camera (−z): a tall softbox in bands, so flat faces catch a graded sheen
+  box(9, 1.6, 0.1, 2.6, 0, 4.2, -9);
+  box(9, 1.1, 0.1, 1.2, 0, 2.3, -9);
+  box(9, 0.7, 0.1, 0.45, 0, 0.9, -9);
+  box(2.2, 6, 0.1, 1.6, -5.5, 2.5, -7);
+  box(2.2, 6, 0.1, 1.6, 5.5, 2.5, -7);
+  // overhead strip and a warm kicker for the gold
+  box(8, 0.1, 1.2, 2.2, 0, 7, -2);
+  box(0.1, 4, 6, 0.9, 7, 2, 0, '#fff1dc');
+  box(0.1, 4, 6, 0.7, -7, 2, 0, '#eef4ff');
+  // a lit floor under the camera, so the lower letters (ROOM) catch light too
+  box(14, 0.1, 10, 1.1, 0, -2.2, -5);
+  box(14, 0.1, 4, 0.5, 0, -2.2, 2);
+  // dim strips behind the logo for the orbit's back view
+  box(9, 0.6, 0.1, 0.8, 0, 3.5, 9);
+  return s;
+}
+
 function buildStudio() {
   const s = new THREE.Scene();
   s.background = new THREE.Color(0x010201);

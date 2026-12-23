@@ -195,7 +195,7 @@ address { font-style: normal; }
 @supports (height: 100svh) { .show { --stage-h: max(100svh, 560px); } }
 .show__pin { position: sticky; top: 0; height: var(--stage-h); overflow: hidden; z-index: 0; }
 html:not(.has-story) .show__pin { position: absolute; left: 0; right: 0; top: 0; margin: 0; }
-.show__word { position: absolute; inset: 0; z-index: 1; will-change: transform, opacity; }
+.show__word { position: absolute; inset: 0; z-index: 1; will-change: transform, opacity; opacity: 0; }
 /* DETAILING sits behind the car; ROOM is redrawn in front as a bright outline so the name always reads */
 .show__word:not(.show__word--front) .hero__word > span + span { visibility: hidden; }
 .show__word--front { z-index: 3; pointer-events: none; }
