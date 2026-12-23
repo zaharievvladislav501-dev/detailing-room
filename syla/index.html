@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>SYLA 24, магазинът</title>
+<meta name="claude:search" content="Онлайн магазин за дрехи, направен като истински физически магазин в 3D. Камерата слиза от небето над нощен заснежен град, спира пред магазина и влиза вътре. Със скрол се минава покрай тениски, долнища и екипи, има съблекалня с огледало и каса. Черно, тъмночервено и кремаво.">
+<meta name="description" content="Влез в магазина на SYLA. Тениски, долнища и екипи на закачалка, съблекалня с огледало и каса.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0506">
+<meta property="og:title" content="SYLA 24"><meta property="og:description" content="Влез в магазина. Тениски, долнища и екипи."><meta property="og:image" content="img/look2.webp">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/xc-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="vendor/three.module.min.js"><link rel="modulepreload" href="vendor/three.core.min.js">
+</head>
+<body data-mode="load">
+<canvas id="scene" aria-hidden="true"></canvas><div id="lvh" aria-hidden="true"></div><div id="shade" aria-hidden="true"></div><div id="cut" aria-hidden="true"></div>
+<div id="tip" aria-hidden="true"></div>
+
+<div id="loader" role="status" aria-label="Зареждане"><div class="mark"></div><div class="track"><i id="bar"></i></div><p><span>Отваряме магазина</span> <b id="pct">0%</b></p></div>
+
+<header>
+  <a class="logo" href="#vhod" data-go="0" aria-label="SYLA 24, към входа"><img src="img/logo.webp" alt="" width="36" height="50"></a>
+  <nav aria-label="Магазин">
+    <button type="button" data-go="1">T-shirts</button><button type="button" data-go="2">Pants</button><button type="button" data-go="3">Tracksuits</button><button type="button" data-fit="">Пробна</button><button type="button" data-go="5" data-cash>Каса <b data-count hidden>0</b></button>
+  </nav>
+</header>
+<button type="button" id="skip">Направо в магазина</button>
+
+<main>
+  <section id="vhod" class="stop"><div class="in">
+    <h1><img src="img/syla.webp" alt="SYLA" width="1974" height="562"></h1>
+    <p>Разгледай дрехите, пробвай ги в съблекалнята и плати на касата.</p>
+    <p class="hint">Скролвай навътре</p>
+  </div></section>
+  <section id="tshirts" class="stop"><div class="in">
+    <h2>T-shirts</h2><p>Една тениска, четири размера на рейката. <span class="m">Мини с мишката и се обръща към теб.</span><span class="t">Докосни я, за да я свалиш от рейката.</span></p>
+    <div class="tags"><button type="button" data-open="red:tee"><img src="img/th_tee_f.webp" alt=""><span>Червена тениска</span><b>39 €</b></button></div>
+  </div></section>
+  <section id="pants" class="stop"><div class="in">
+    <h2>Pants</h2><p>Две черни долнища. Едното върви с тениската, другото е от екипа.</p>
+    <div class="tags"><button type="button" data-open="red:sweat"><img src="img/th_sweat_f.webp" alt=""><span>Черно долнище</span><b>48 €</b></button><button type="button" data-open="black:track"><img src="img/th_track_f.webp" alt=""><span>С червен надпис</span><b>65 €</b></button></div>
+  </div></section>
+  <section id="tracksuits" class="stop"><div class="in">
+    <h2>Tracksuits</h2><p>Вземи горе и долу заедно и комплектът излиза 5 € по-евтино.</p>
+    <div class="tags"><button type="button" data-open="red:set"><img src="img/th_tee_f.webp" alt=""><span>Тениска и долнище</span><b>82 €</b></button><button type="button" data-open="black:set"><img src="img/th_jacket_f.webp" alt=""><span>Черен екип</span><b>125 €</b></button></div>
+  </div></section>
+  <section id="probna" class="stop"><div class="in">
+    <h2>Съблекалня</h2><p>Дръпни завесата и виж целия екип в огледалото, отпред и в гръб.</p>
+    <div class="acts"><button type="button" class="cta" data-fit="">Влез в съблекалнята</button></div>
+  </div></section>
+  <section id="kasa" class="stop"><div class="in">
+    <h2>Каса</h2><p>Дрехите, които си взел, те чакат на плота.</p>
+    <div class="acts"><button type="button" class="cta" data-go="5" data-cash>Към плащане</button><button type="button" class="ghost" data-go="1">Обратно при тениските</button></div>
+    <footer><span>© 2026 SYLA</span><button type="button" id="replay">Пусни влизането отначало</button></footer>
+  </div></section>
+</main>
+
+<aside id="product" class="panel" inert aria-labelledby="p-name">
+  <div class="top"><h2 id="p-name" tabindex="-1">Дреха</h2><button type="button" class="close" data-close="product">Върни я</button></div>
+  <div id="p-shot"></div>
+  <p class="price"><b id="p-price"></b> <s id="p-old"></s></p>
+  <p id="p-text"></p>
+  <div id="p-parts" role="group" aria-label="Какво взимаш"></div>
+  <fieldset id="p-sizes" class="sizes"></fieldset>
+  <div class="acts"><button type="button" class="cta" id="p-buy">Купи</button><button type="button" class="ghost" data-fit="" id="p-fit">Пробвай</button><button type="button" class="ghost" id="p-flip">Виж гърба</button></div>
+</aside>
+
+<aside id="fitting" class="panel" inert aria-labelledby="f-name">
+  <div class="top"><h2 id="f-name" tabindex="-1">В огледалото</h2><button type="button" class="close" data-close="fitting">Излез</button></div>
+  <div class="seg" role="group" aria-label="Екип"><button type="button" data-look="red" aria-pressed="true">Тениска и долнище</button><button type="button" data-look="black" aria-pressed="false">Черен екип</button></div>
+  <fieldset id="f-sizes" class="sizes"></fieldset>
+  <div class="acts"><button type="button" class="cta" id="f-buy">Купи екипа <span id="f-price"></span> <s id="f-old"></s></button><button type="button" class="ghost" id="f-turn">Виж гърба</button></div>
+</aside>
+
+<aside id="checkout" class="panel" inert aria-labelledby="c-title">
+  <div id="order">
+    <div class="top"><h2 id="c-title" tabindex="-1">Каса</h2><button type="button" class="close" data-close="checkout">Още дрехи</button></div>
+    <p id="empty">Плотът е празен. Вземи нещо от рейките.</p>
+    <ul id="lines"></ul>
+    <div id="sums"><div><span>Дрехи</span><b id="sum"></b></div><div id="off-row"><span id="off-name"></span><b id="off"></b></div><div class="sum"><span>Общо</span><b id="total"></b></div><p>Доставката не е включена в сумата.</p></div>
+    <form id="form" novalidate>
+      <label for="c-name">Име и фамилия</label><input id="c-name" name="name" autocomplete="name" aria-describedby="c-name-e"><small id="c-name-e"></small>
+      <div class="two"><div><label for="c-phone">Телефон</label><input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" aria-describedby="c-phone-e"><small id="c-phone-e"></small></div><div><label for="c-mail">Имейл</label><input id="c-mail" name="email" type="email" autocomplete="email" aria-describedby="c-mail-e"><small id="c-mail-e"></small></div></div>
+      <fieldset class="opts"><legend>Доставка</legend><label><input type="radio" name="delivery" value="office" checked><span>До офис на куриер</span></label><label><input type="radio" name="delivery" value="address"><span>До адрес</span></label></fieldset>
+      <div class="two"><div><label for="c-city">Град</label><input id="c-city" name="city" autocomplete="address-level2" aria-describedby="c-city-e"><small id="c-city-e"></small></div><div><label for="c-addr">Адрес или офис</label><input id="c-addr" name="address" autocomplete="street-address" aria-describedby="c-addr-e"><small id="c-addr-e"></small></div></div>
+      <label for="c-note">Бележка (по желание)</label><textarea id="c-note" name="note" rows="2"></textarea>
+      <p class="pay">Плащаш на куриера при получаване.</p>
+      <p id="form-e" role="alert"></p>
+      <button type="submit" class="cta" id="pay">Поръчай</button>
+      <p id="test-note">Касата е в тестов режим и още не изпраща поръчки.</p>
+    </form>
+  </div>
+  <div id="done" hidden><div class="top"><h2 id="done-title" tabindex="-1"></h2><button type="button" class="close" data-close="checkout">Към магазина</button></div><p id="done-text"></p><div class="slip"><img src="img/logo.webp" alt="" width="36" height="50"><div id="receipt"></div></div><button type="button" class="ghost" id="again">Обратно към поръчката</button></div>
+</aside>
+<noscript><style>#loader{display:none}</style></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
