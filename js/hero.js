@@ -131,21 +131,52 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
     }),
   };
 
-  /* ── Logo: outlines from logo.json, extruded into brushed silver and gold ── */
+  /* ── Logo: outlines from logo.json, extruded into thick brushed silver and gold ──
+     The intro brings it in as two halves, split down the middle along a zigzag:
+     each half is the whole logo drawn with the other side of the cut discarded,
+     and the open cut shows as a dark face that glows green as the halves weld. */
   const LOGO_H = 2.36;           // metres, DETAILING top to ROOM bottom
   const LOGO_Y = 0.32 + LOGO_H / 2;
+  const SPLIT_X = 1.5, SPLIT_Z = 0.7, SPLIT_TURN = 0.55; // where the halves start (state.split = 1)
   const logoGroup = new THREE.Group();
   logoGroup.rotation.y = Math.PI; // faces the camera's final position (−z)
   logoGroup.position.y = LOGO_Y;
   scene.add(logoGroup);
+  const halves = [new THREE.Group(), new THREE.Group()]; // [left of the cut, right of it] in logo units
+  halves.forEach((h) => logoGroup.add(h));
   let logoMirror = null;
-  const metal = {
-    silver: new THREE.MeshPhysicalMaterial({ color: 0xd4d9dd, metalness: 1, roughness: 0.24, anisotropy: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.12 }),
-    gold: new THREE.MeshPhysicalMaterial({ color: 0xe0b260, metalness: 1, roughness: 0.27, anisotropy: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.12 }),
+  const cutU = { uCut: { value: 1 }, uGlow: { value: 0 } };
+  function cutMaterial(params, side) {
+    const m = new THREE.MeshPhysicalMaterial({ ...params, side: THREE.DoubleSide });
+    m.userData.side = side;
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.uCut = cutU.uCut; sh.uniforms.uGlow = cutU.uGlow;
+      sh.uniforms.uSide = { value: this.userData.side };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLogo;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLogo = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vLogo; uniform float uCut, uGlow, uSide;
+float zigzag(float y) { return 44.0 * (abs(fract(y / 120.0 + 0.25) * 2.0 - 1.0) * 2.0 - 1.0); }`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+float dCut = vLogo.x - zigzag(vLogo.y);
+if (uCut > 0.5 && dCut * uSide < 0.0) discard;`)
+        .replace('#include <opaque_fragment>', `outgoingLight += vec3(0.24, 1.0, 0.56) * uGlow * 2.6 * (1.0 - smoothstep(0.0, 7.0, abs(dCut)));
+if (!gl_FrontFacing) outgoingLight = vec3(0.012, 0.016, 0.014) + vec3(0.24, 1.0, 0.56) * uGlow * 1.6;
+#include <opaque_fragment>`);
+    };
+    return m;
+  }
+  const METAL = {
+    silver: { color: 0xd4d9dd, metalness: 1, roughness: 0.24, anisotropy: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.12 },
+    gold: { color: 0xe0b260, metalness: 1, roughness: 0.27, anisotropy: 0.55, clearcoat: 0.4, clearcoatRoughness: 0.12 },
   };
+  const metal = [-1, 1].map((side) => ({ silver: cutMaterial(METAL.silver, side), gold: cutMaterial(METAL.gold, side) }));
+  const metalList = metal.flatMap((m) => [m.silver, m.gold]);
   // The logo reflects its own neutral studio (softboxes, no green), so silver reads silver and gold gold.
   const logoEnv = pmrem.fromScene(buildLogoStudio(), 0.02).texture;
-  Object.values(metal).forEach((m) => { m.envMap = logoEnv; m.envMapIntensity = 0; });
+  metalList.forEach((m) => { m.envMap = logoEnv; m.envMapIntensity = 0; });
   async function loadLogo() {
     const data = await (await fetch(logoUrl)).json();
     const unit = LOGO_H / 712;
@@ -155,14 +186,18 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
         shape.holes = sh.h.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
         return shape;
       });
+      // a solid badge, not a sheet: the ring and monogram are as deep as they are wide, the letters a little less
+      const depth = part.text ? 24 : 34;
       const geo = new THREE.ExtrudeGeometry(shapes, part.text
-        ? { depth: 9, bevelEnabled: true, bevelThickness: 2.2, bevelSize: 1.3, bevelSegments: 2, curveSegments: 4 }
-        : { depth: 14, bevelEnabled: true, bevelThickness: 3, bevelSize: 2.6, bevelSegments: 3, curveSegments: 4 });
-      geo.translate(0, 0, -(part.text ? 4.5 : 7) + (part.z || 0));
+        ? { depth, bevelEnabled: true, bevelThickness: 2.6, bevelSize: 1.4, bevelSegments: 2, curveSegments: 4 }
+        : { depth, bevelEnabled: true, bevelThickness: 3.4, bevelSize: 2.6, bevelSegments: 3, curveSegments: 4 });
+      geo.translate(0, 0, -depth / 2 + (part.z || 0));
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, metal[part.mat]);
-      m.scale.setScalar(unit);
-      logoGroup.add(m);
+      halves.forEach((h, i) => {
+        const m = new THREE.Mesh(geo, metal[i][part.mat]);
+        m.scale.setScalar(unit);
+        h.add(m);
+      });
     });
     if (!lowPower) {
       logoMirror = logoGroup.clone();
@@ -171,6 +206,19 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
       logoMirror.renderOrder = 0;
       scene.add(logoMirror);
     }
+  }
+  // the halves at a given split (1 = apart and turned away, 0 = one logo)
+  function placeHalves(split) {
+    const k = split;
+    halves.forEach((h, i) => {
+      const side = i ? 1 : -1;
+      h.position.set(side * SPLIT_X * k, side * 0.1 * k, -SPLIT_Z * k);
+      h.rotation.set(0, -side * SPLIT_TURN * k, side * 0.06 * k);
+    });
+    const whole = k <= 0.0005;
+    cutU.uCut.value = whole ? 0 : 1; // joined: the left half draws the whole logo, the right one rests
+    halves[1].visible = !whole;
+    if (logoMirror) logoMirror.children.forEach((h, i) => { h.position.copy(halves[i].position); h.rotation.copy(halves[i].rotation); h.visible = halves[i].visible; });
   }
 
   async function load(onProgress) {
@@ -273,9 +321,11 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
 
   /* ── State driven by GSAP ── */
   const state = {
-    angle: Math.PI + 1.25, radius: 10.5, height: 2.6,
-    tx: 0, ty: 1.2, tz: 0,
-    s0: 0, s1: 0, s2: 0, rim: 0, env: 0,
+    // the intro's first frame: close in front of the logo, its two halves apart in a dim bay
+    angle: Math.PI * 3, radius: 5.4, height: 1.5,
+    tx: 0, ty: 1.5, tz: 0,
+    s0: 0, s1: 0, s2: 0, rim: 0, env: 0.22,
+    split: 1, glow: 0, flash: 0, spin: 0, // the logo intro: halves apart, weld glow, light burst, turn
     scroll: 0, px: 0, py: 0,
     t: 0, // story time in seconds; 0 = hero only (see STORY below)
   };
@@ -315,8 +365,10 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
     if (logoMirror) logoMirror.visible = onLogo;
     carGroup.visible = !onLogo;
     if (mirror) mirror.visible = !onLogo;
-    logoGroup.position.y = LOGO_Y + lift * lift * 0.9 + (onDemand || still ? 0 : Math.sin(t * 0.7) * 0.025);
-    logoGroup.rotation.y = Math.PI + lift * lift * 0.7;
+    logoGroup.position.y = LOGO_Y + lift * lift * 0.9 + (onDemand || still ? 0 : Math.sin(t * 0.7) * 0.025 * (1 - state.split));
+    logoGroup.rotation.y = Math.PI + state.spin + lift * lift * 0.7;
+    if (onLogo) placeHalves(state.split);
+    cutU.uGlow.value = Math.min(1, state.glow);
     if (logoMirror) { logoMirror.position.y = -logoGroup.position.y; logoMirror.rotation.y = logoGroup.rotation.y; }
     const dim = carReady ? (st < SWAP ? 1 - smooth01(STORY.start, SWAP - 0.05, st) : smooth01(SWAP + 0.05, SWAP + 0.6, st)) : 1;
     const fx = onLogo
@@ -327,8 +379,8 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
     spots.forEach((s, i) => { s.intensity = level[i] * 95 * (1 - sc * 0.5) * fx.spot; });
     cones.forEach((c, i) => { c.material.uniforms.uOpacity.value = level[i] * (1 - sc * 0.7) * fx.cone; });
     rims.forEach((s, i) => { s.intensity = state.rim * (i === 2 ? 4 : 9) * fx.rim * (onLogo ? 0.12 : 1); });
-    metal.silver.envMapIntensity = metal.gold.envMapIntensity = state.env * 1.15;
-    renderer.toneMappingExposure = fx.exposure * (0.02 + 0.98 * dim * dim);
+    metalList.forEach((m) => { m.envMapIntensity = state.env * 1.15; });
+    renderer.toneMappingExposure = fx.exposure * (0.02 + 0.98 * dim * dim) * (1 + state.flash * 0.9);
     if (detail) detail.glow.intensity = fx.inside * 0.45;
     scene.environmentIntensity = state.env * 1.05;
     hemi.intensity = state.env * 0.08;
@@ -364,7 +416,7 @@ export function createHero(canvas, { modelUrl, logoUrl, lowPower = false, onDema
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (onDemand) {
-      const k = `${state.angle},${state.radius},${state.height},${state.tx},${state.ty},${state.tz},${state.s0},${state.s1},${state.s2},${state.rim},${state.env},${state.scroll},${state.t},${carReady}`;
+      const k = `${state.angle},${state.radius},${state.height},${state.tx},${state.ty},${state.tz},${state.s0},${state.s1},${state.s2},${state.rim},${state.env},${state.scroll},${state.t},${carReady},${state.split},${state.glow},${state.flash},${state.spin}`;
       if (k === lastKey && !dirty) return;
       lastKey = k;
     }

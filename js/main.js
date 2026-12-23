@@ -297,9 +297,21 @@ async function initHero() {
   const s = hero.state;
   const portrait = window.innerWidth / window.innerHeight < 0.8;
   // The logo faces the camera head-on: centred above the copy on a phone, right of it on a wide screen.
-  const FINAL = portrait
-    ? { angle: Math.PI * 3, radius: 7.4, height: 1.55, ty: 0.55, tz: 0, tx: 0, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 }
-    : { angle: Math.PI * 3, radius: 7.6, height: 1.45, ty: 1.45, tz: 0, tx: 0.95, s0: 1, s1: 1, s2: 1, rim: 1, env: 1 };
+  const FINAL_PORTRAIT = { angle: Math.PI * 3, radius: 7.4, height: 1.55, ty: 0.55, tz: 0, tx: 0, s0: 1, s1: 1, s2: 1, rim: 1, env: 1, split: 0, glow: 0, flash: 0, spin: 0 };
+  const FINAL_LAND = { angle: Math.PI * 3, radius: 7.6, height: 1.45, ty: 1.45, tz: 0, tx: 0.95, s0: 1, s1: 1, s2: 1, rim: 1, env: 1, split: 0, glow: 0, flash: 0, spin: 0 };
+  const FINAL = portrait ? FINAL_PORTRAIT : FINAL_LAND;
+
+  // The intro starts closer in, on the same line of sight: the logo sits where it ends up, only bigger.
+  // (portrait here as the instant still is: taller than wide)
+  const AIM = window.innerWidth < window.innerHeight ? FINAL_PORTRAIT : FINAL_LAND;
+  const LOGO_Y = 1.5, near = 6.0 / AIM.radius;
+  const START = {
+    angle: AIM.angle, radius: 6.0, tz: 0, tx: AIM.tx * near,
+    ty: LOGO_Y + (AIM.ty - LOGO_Y) * near, height: LOGO_Y + (AIM.height - LOGO_Y) * near,
+    s0: 0, s1: 0, s2: 0, rim: 0, env: 0.22, split: 1, glow: 0.18, flash: 0, spin: 0, // a faint green on the open cuts
+  };
+  Object.assign(s, START);
+  if (params.has('debug')) window.__heroStart = START; // QA: the poster is rendered from this frame
 
   // Render only while the car is on screen.
   new IntersectionObserver(([e]) => (e.isIntersecting ? hero.start() : hero.stop())).observe(storyOn ? show : section);
@@ -336,28 +348,21 @@ async function initHero() {
     });
   }
 
-  /* The intro: lights on one by one, camera circles from ~10 m and pushes in to the front. */
-  const flick = (tl, key, at) => {
-    tl.to(s, { keyframes: [
-      { [key]: 0.9, duration: 0.05 }, { [key]: 0.1, duration: 0.07 },
-      { [key]: 0.7, duration: 0.05 }, { [key]: 0.25, duration: 0.09 },
-      { [key]: 1, duration: 0.25, ease: 'power2.out' },
-    ] }, at);
-  };
-
+  /* The intro: the logo comes in as two halves, split along a zigzag, out of a dim bay.
+     They slam together, the weld flashes green and the bay lights up; then the logo
+     turns once while the camera draws back to its place beside the copy. */
+  const JOIN = 1.45;
   const tl = gsap.timeline({ delay: 0.05, onComplete: () => { endIntro(); prepare(); } });
-  flick(tl, 's0', 0.35);
-  flick(tl, 's1', 0.85);
-  flick(tl, 's2', 1.3);
-  tl.to(s, { env: 1, duration: 2.2, ease: 'power2.inOut' }, 1.3)
-    .to(s, { rim: 1, duration: 1.6, ease: 'power2.out' }, 2.0)
-    // orbit: side → rear → other side → front, closing in
-    .to(s, { angle: FINAL.angle, duration: 6.4, ease: 'power3.inOut' }, 0.9)
-    .to(s, { radius: FINAL.radius, duration: 6.4, ease: 'power2.inOut' }, 0.9)
-    .to(s, { height: FINAL.height, duration: 5.6, ease: 'power2.inOut' }, 1.5)
-    // as it comes round the back, the gaze turns to the nose
-    .to(s, { tz: FINAL.tz, ty: FINAL.ty, tx: FINAL.tx, duration: 3.2, ease: 'power2.inOut' }, 4.0)
-    .add(showText(false), 6.55);
+  tl.to(s, { split: 0, duration: JOIN - 0.1, ease: 'power3.in' }, 0.1)
+    .to(s, { keyframes: [{ flash: 1, duration: 0.06, ease: 'none' }, { flash: 0, duration: 1.1, ease: 'power2.out' }] }, JOIN)
+    .fromTo(s, { glow: 1 }, { glow: 0, duration: 2.2, ease: 'power2.in', immediateRender: false }, JOIN)
+    .to(s, { env: 1, duration: 0.7, ease: 'power2.out' }, JOIN)
+    .to(s, { s0: 1, s1: 1, s2: 1, duration: 0.9, ease: 'power2.out' }, JOIN + 0.05)
+    .to(s, { rim: 1, duration: 1.4, ease: 'power2.out' }, JOIN + 0.2)
+    // one full turn, easing in and out, while the camera pulls back
+    .fromTo(s, { spin: -Math.PI * 2 }, { spin: 0, duration: 3.6, ease: 'power3.inOut', immediateRender: false }, JOIN + 0.25)
+    .to(s, { radius: FINAL.radius, height: FINAL.height, ty: FINAL.ty, tx: FINAL.tx, duration: 3.6, ease: 'power2.inOut' }, JOIN + 0.25)
+    .add(showText(false), JOIN + 3.0);
 
   // progress(1) also covers the short delay before the first spot, when the timeline is not active yet
   // soft: a swipe on a phone; the camera glides to its last frame instead of cutting
@@ -368,16 +373,14 @@ async function initHero() {
     tl.pause();
     gsap.to(tl, { progress: 1, duration: 0.7, ease: 'power2.out' });
   };
-  // With the still on screen, spot 1 has already come on: the live car starts lit, from the
-  // same frame, and the intro goes on from spot 2 (the camera starts moving right after).
-  const AFTER_SPOT1 = 0.85;
+  // The still is the intro's first frame (the two halves, apart): the live logo takes over
+  // under it on the same frame and the intro starts from there.
   if (poster) {
     tl.pause();
     await posterDone();
     if (tl.progress() === 0) {
-      s.s0 = 1;
       await posterOff();
-      tl.play(AFTER_SPOT1);
+      tl.play(0);
     } else posterOff(); // a swipe or skip already moved the intro on
   }
   // F5: Escape keeps working whatever was pressed before it; gone once the intro ends.
