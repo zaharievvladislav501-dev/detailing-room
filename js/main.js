@@ -67,6 +67,7 @@ initAbout();
 initForm();
 initCallbar();
 initMap();
+initShots();
 
 /* ───────── Config → DOM ───────── */
 function applyConfig() {
@@ -1024,3 +1025,46 @@ function initMap() {
 
 // Fonts change line lengths; recalc triggers once they land.
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+/* ───────── Галерия „В студиото“: преглед на цял екран ───────── */
+function initShots() {
+  const links = $$('[data-shot]');
+  const dlg = $('.lb');
+  if (!links.length || !dlg || typeof dlg.showModal !== 'function') return;
+  const img = $('.lb__img', dlg), cap = $('.lb__cap', dlg);
+  let i = 0, opener = null;
+  const show = (n) => {
+    i = (n + links.length) % links.length;
+    const a = links[i], t = $('img', a);
+    img.src = a.getAttribute('href');
+    img.alt = t.alt;
+    const c = $('.shots__cap', a);
+    cap.textContent = $('b', c).textContent + ' · ' + $('span', c).textContent.replace(/\s*·\s*$/, '').replace(/·\s*(?=\d)/, '· ');
+  };
+  links.forEach((a, n) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    opener = a;
+    show(n);
+    dlg.showModal();
+    document.body.style.overflow = 'hidden';
+  }));
+  $('.lb__prev', dlg).addEventListener('click', () => show(i - 1));
+  $('.lb__next', dlg).addEventListener('click', () => show(i + 1));
+  $('.lb__close', dlg).addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.classList.contains('lb__fig')) dlg.close(); });
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(i - 1);
+    else if (e.key === 'ArrowRight') show(i + 1);
+  });
+  let x0 = null;
+  dlg.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  dlg.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1);
+  });
+  dlg.addEventListener('close', () => {
+    document.body.style.overflow = '';
+    opener?.focus({ preventScroll: true });
+  });
+}

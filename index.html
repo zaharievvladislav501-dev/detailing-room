@@ -394,6 +394,42 @@
           </li>
         </ul>
 
+        <div class="shots">
+          <h3 class="shots__title">В студиото</h3>
+          <ul class="shots__grid" role="list">
+          <li class="shots__item shots__item--hero" data-reveal>
+            <a class="shots__link" href="assets/img/work/audi-s6-1600.webp" data-shot>
+              <img src="assets/img/work/audi-s6-800.webp" srcset="assets/img/work/audi-s6-800.webp 800w, assets/img/work/audi-s6-1600.webp 1600w" sizes="(max-width: 760px) 50vw, 33vw" width="800" height="600" loading="lazy" decoding="async" alt="Черно Audi S6 в студиото на Detailing Room, с табелата на студиото отзад">
+              <span class="shots__cap"><b>Audi S6</b><span><time datetime="2026-05">05 / 2026</time></span></span>
+            </a>
+          </li>
+          <li class="shots__item shots__item--tall" data-reveal>
+            <a class="shots__link" href="assets/img/work/bmw-interior-1-1600.webp" data-shot>
+              <img src="assets/img/work/bmw-interior-1-800.webp" srcset="assets/img/work/bmw-interior-1-800.webp 600w, assets/img/work/bmw-interior-1-1600.webp 1200w" sizes="(max-width: 760px) 50vw, 33vw" width="600" height="800" loading="lazy" decoding="async" alt="Интериор на BMW с кафява кожа по време на почистване, мястото на водача">
+              <span class="shots__cap"><b>BMW</b><span>Интериор · <time datetime="2026-03">03 / 2026</time></span></span>
+            </a>
+          </li>
+          <li class="shots__item shots__item--tall" data-reveal>
+            <a class="shots__link" href="assets/img/work/bmw-interior-2-1600.webp" data-shot>
+              <img src="assets/img/work/bmw-interior-2-800.webp" srcset="assets/img/work/bmw-interior-2-800.webp 600w, assets/img/work/bmw-interior-2-1600.webp 1200w" sizes="(max-width: 760px) 50vw, 33vw" width="600" height="800" loading="lazy" decoding="async" alt="Интериор на BMW с демонтирани седалки по време на почистване на мокета">
+              <span class="shots__cap"><b>BMW</b><span>Интериор · <time datetime="2026-03">03 / 2026</time></span></span>
+            </a>
+          </li>
+          <li class="shots__item shots__item--wide" data-reveal>
+            <a class="shots__link" href="assets/img/work/mercedes-c-1600.webp" data-shot>
+              <img src="assets/img/work/mercedes-c-800.webp" srcset="assets/img/work/mercedes-c-800.webp 800w, assets/img/work/mercedes-c-1600.webp 1600w" sizes="(max-width: 760px) 50vw, 33vw" width="800" height="600" loading="lazy" decoding="async" alt="Сребрист Mercedes C-класа в студиото">
+              <span class="shots__cap"><b>Mercedes C-класа</b><span><time datetime="2026-01">01 / 2026</time></span></span>
+            </a>
+          </li>
+          <li class="shots__item shots__item--wide" data-reveal>
+            <a class="shots__link" href="assets/img/work/hyundai-ioniq6-1600.webp" data-shot>
+              <img src="assets/img/work/hyundai-ioniq6-800.webp" srcset="assets/img/work/hyundai-ioniq6-800.webp 800w, assets/img/work/hyundai-ioniq6-1600.webp 1600w" sizes="(max-width: 760px) 50vw, 33vw" width="800" height="600" loading="lazy" decoding="async" alt="Тъмнозелен Hyundai Ioniq 6 в студиото">
+              <span class="shots__cap"><b>Hyundai Ioniq 6</b><span><time datetime="2026-07">07 / 2026</time></span></span>
+            </a>
+          </li>
+          </ul>
+        </div>
+
         <div class="reviews" id="otzivi" data-reveal>
           <h3>Снимки и мнения на клиенти</h3>
           <p>Публикуваме проектите си във Facebook. Там са и коментарите на клиентите ни.</p>
@@ -559,6 +595,13 @@
       </div>
     </section>
   </main>
+  <dialog class="lb" aria-label="Снимка от студиото">
+    <figure class="lb__fig"><img class="lb__img" alt=""><figcaption class="lb__cap"></figcaption></figure>
+    <button class="lb__btn lb__prev" type="button" aria-label="Предишна снимка">&#8249;</button>
+    <button class="lb__btn lb__next" type="button" aria-label="Следваща снимка">&#8250;</button>
+    <button class="lb__btn lb__close" type="button" aria-label="Затвори">&#215;</button>
+  </dialog>
+
 
   <footer class="foot">
     <div class="wrap foot__wrap">
