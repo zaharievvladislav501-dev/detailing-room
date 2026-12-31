@@ -408,7 +408,8 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 
 /* ── Booking ── */
 .book { padding: var(--sec) 0; background: var(--bg-2); border-top: 1px solid var(--line); position: relative; overflow: hidden; }
-.book::before { content: ""; position: absolute; left: -10%; top: -30%; width: 70%; height: 90%; background: radial-gradient(closest-side, rgba(60, 242, 140, 0.07), rgba(60, 242, 140, 0)); pointer-events: none; }
+/* overflow-anchor: the glow moves as the form grows; the browser must not hold the page to it, or every tick scrolls the visitor away */
+.book::before { content: ""; position: absolute; left: -10%; top: -30%; width: 70%; height: 90%; background: radial-gradient(closest-side, rgba(60, 242, 140, 0.07), rgba(60, 242, 140, 0)); pointer-events: none; overflow-anchor: none; }
 .book__wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 6vw, 100px); position: relative; }
 .book__head p { margin-top: 24px; color: var(--dim); max-width: 34ch; }
 .book__phone { margin-top: 18px; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; font-family: var(--f-head); font-weight: 300; font-size: clamp(22px, 2.4vw, 32px); text-decoration: none; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -457,9 +458,22 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 .pill:hover span { border-color: var(--silver); }
 .pill input:checked + span { border-color: var(--green); background: var(--green-soft, rgba(61, 242, 141, .1)); color: var(--text); }
 .pill input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+/* Tyres: rim size, kind and count, shown once that service is picked */
+.tires { border: 0; margin: 0; padding: 0; min-width: 0; animation: tires-in .5s var(--ease-out); }
+.tires[hidden] { display: none; }
+@keyframes tires-in { from { opacity: 0; transform: translateY(10px); } }
+.tires .pill span { font-variant-numeric: tabular-nums; }
+.tires__rims { container-type: inline-size; }
+.tires__rims .pills { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tires__rims .pill:last-child { grid-column: span 2; }
+.tires__rims .pill span { width: 100%; padding: 0; justify-content: center; }
+@container (min-width: 620px) { .tires__rims .pills { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+.tires__row { display: flex; flex-wrap: wrap; gap: 0 48px; }
+.tires__count .pill span { min-width: 52px; padding: 0; justify-content: center; }
 .quote { border: 1px solid var(--line-2); border-radius: 6px; padding: 18px 20px; margin: 4px 0 22px; background: var(--surface); }
 .quote[hidden] { display: none; }
 .quote__demo { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border-radius: 4px; background: rgba(224, 180, 76, .14); color: #e0b44c; font-size: 12px; letter-spacing: .04em; }
+.quote__demo[hidden] { display: none; }
 .quote__label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 .quote__price { font-family: var(--f-head); font-size: clamp(28px, 3.4vw, 40px); color: var(--text); line-height: 1.15; margin-top: 4px; }
 .quote__note { color: var(--dim); font-size: 14px; margin-top: 6px; }
@@ -482,7 +496,7 @@ html.has-story .story__rail::before { content: ""; position: absolute; inset: -4
 .quote__lines b { font-weight: 500; color: var(--text); white-space: nowrap; }
 .quote__why { color: var(--silver); font-size: 13px; margin-top: 6px; }
 .quote__why:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { .carline__found.is-pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .carline__found.is-pulse, .tires { animation: none; } }
 .form__status.is-bad { color: var(--danger); }
 
 /* ── Contact ── */

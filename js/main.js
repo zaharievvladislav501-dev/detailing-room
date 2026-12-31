@@ -577,10 +577,12 @@ function initServices() {
   });
 }
 
+// A link from a service to the form ticks that service there.
 function preselectService(name) {
-  const sel = $('#f-service');
-  const opt = [...sel.options].find((o) => o.text === name);
-  if (opt) sel.value = opt.value || opt.text;
+  const box = $$('input[name="service"]').find((i) => i.value === name);
+  if (!box || box.checked) return;
+  box.checked = true;
+  box.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /* ───────── Before / after: paint under an inspection lamp ───────── */
@@ -858,8 +860,10 @@ function initForm() {
     const q = quote.current();
     const one = data.services.length === 1;
     const intro = one ? (MAIL_INTRO[data.services[0]] || `искам да заявя оглед за „${data.services[0]}“.`) : 'искам да заявя оглед за следните услуги:';
-    const svcLines = one ? [`Услуга: ${data.services[0]}${q.lines?.[0]?.range ? `, ${q.lines[0].range}` : ''}`]
-      : data.services.map((sv) => { const l = (q.lines || []).find((x) => x.service === sv); return `• ${sv}${l ? `: ${l.range || 'цена след оглед'}` : ''}`; });
+    const picked = q.lines || data.services.map((service) => ({ service }));
+    const about = (l) => `${l.service}${l.info ? ` (${l.info})` : ''}`;
+    const svcLines = one ? [`Услуга: ${about(picked[0])}${picked[0].range ? `, ${picked[0].range}` : ''}`]
+      : picked.map((l) => `• ${about(l)}${l.state ? `: ${l.range || (l.tires ? 'цена по запитване' : 'цена след оглед')}` : ''}`);
     const lines = [
       `Здравейте,`, ``, `${intro.charAt(0).toUpperCase()}${intro.slice(1)}`, ``,
       ...svcLines, ``,
@@ -870,7 +874,7 @@ function initForm() {
       ``, `Име: ${data.name}`, `Телефон: ${data.phone}`, data.email ? `Имейл: ${data.email}` : null,
       ``, `Поздрави,`, data.name,
     ].filter((l) => l !== null).join('\n');
-    const subject = `Заявка за оглед: ${one ? data.services[0] : `${data.services.length} услуги`}, ${data.car}`;
+    const subject = `Заявка за ${one && picked[0].tires ? 'час' : 'оглед'}: ${one ? data.services[0] : `${data.services.length} услуги`}, ${data.car}`;
     const enc = encodeURIComponent;
     $('[data-gmail]', fallback).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(SITE.email)}&su=${enc(subject)}&body=${enc(lines)}`;
     $('[data-mailto]', fallback).href = `mailto:${SITE.email}?subject=${enc(subject)}&body=${enc(lines)}`;
@@ -883,27 +887,48 @@ function initForm() {
   });
 }
 
-/* ───────── Price estimate: car size × service → range from SITE.prices ───────── */
+/* ───────── Price estimate ─────────
+   Detailing: car size × service → a range from SITE.prices.services.
+   Tyres: rim size × kind × count → the studio's price list, SITE.prices.tires. */
 const MAIL_INTRO = {
   'Полиране и корекция на лака': 'искам да заявя оглед за полиране и корекция на лака (драскотини, холограми, матов лак).',
   'Керамична защита': 'искам да заявя оглед за нанасяне на керамична защита.',
   'Екстериорен детайлинг': 'искам да заявя оглед за екстериорен детайлинг (измиване, деконтаминация, джанти).',
   'Интериорен детайлинг': 'искам да заявя оглед за интериорен детайлинг.',
   'Двигателно отделение': 'искам да заявя почистване на двигателното отделение.',
+  'Смяна на гуми': 'искам да запазя час за смяна на гуми.',
   'Фолиране': 'интересувам се от фолиране и искам да уговорим оглед.',
   'Не съм сигурен, искам оглед': 'искам оглед и препоръка какво има нужда колата ми.',
 };
+const inches = (rim) => `${rim.replace('-', '–')} цола`;
+const cents = (n) => Math.round(n * 100) / 100;
+
+/* Tyres by the price list. The low end is the listed price, the high end adds the
+   balancing weights, which the list charges per tyre. null = not in the list. */
+function tirePrice(T, { vehicle, rim, kind, count }) {
+  if (vehicle === 'van') return null; // the studio has no list for vans
+  const inch = parseInt(rim, 10);
+  const table = kind === 'runflat' ? T.runflat : T[vehicle];
+  const row = Object.keys(table).find((k) => { const [from, to = from] = k.split('-').map(Number); return inch >= from && inch <= to; });
+  if (!row) return null;
+  const one = (table[row] / T.priceFor) * (kind === 'offroad' ? T.offroad : 1);
+  const weights = inch <= 15 ? T.weights.upTo15 : T.weights.over15;
+  return { row, unit: cents(one), lo: cents(one * count), hi: cents((one + weights) * count) };
+}
+
 function initQuote(form) {
   const P = SITE.prices;
   const box = $('[data-quote]', form);
   const wrap = $('[data-sizes]', form);
   if (!P || !box) return { current: () => ({}) };
+  const T = P.tires;
+  const tires = $('[data-tires]', form);
   const car = form.elements.car;
   const found = $('[data-car-found]', form);
+  const pill = (name, value, label) => `<label class="pill"><input type="radio" name="${name}" value="${value}"><span>${label}</span></label>`;
   $('#car-list').innerHTML = SUGGESTIONS.map((v) => `<option value="${v}"></option>`).join('');
-  wrap.innerHTML = Object.entries(P.sizes).map(([k, label]) =>
-    `<label class="pill"><input type="radio" name="size" value="${k}"><span>${label}</span></label>`).join('');
-  $('[data-quote-demo]', box).hidden = !P.demo;
+  wrap.innerHTML = Object.entries(P.sizes).map(([k, label]) => pill('size', k, label)).join('');
+  $('[data-rims]', tires).innerHTML = T.rims.map((r) => pill('rim', r, r.replace('-', '–'))).join('');
 
   let picked = false; // once the visitor chooses a size, the model no longer changes it
   let rec = null;
@@ -911,7 +936,9 @@ function initQuote(form) {
   const thisYear = new Date().getFullYear();
   const step = P.round || 10;
   const round = (n) => Math.round(n / step) * step;
-  const eur = (lo, hi) => `${lo.toLocaleString('bg-BG')}–${hi.toLocaleString('bg-BG')} €`;
+  const num = (n) => n.toLocaleString('bg-BG', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const eur = (lo, hi) => `${num(lo)}${hi > lo ? `–${num(hi)}` : ''} €`;
+  const tight = (text) => text.replace(/(\d) €/g, '$1\u00a0€'); // on the page a price never breaks before the sign
   const ageFactor = (year) => {
     if (!year || !P.age) return 1;
     const age = Math.max(0, thisYear - year);
@@ -934,48 +961,107 @@ function initQuote(form) {
     found.classList.add('is-known');
   };
 
+  // Which tyre list applies. The model says it; without one, "Голяма / SUV" does.
+  const vehicleFor = (size) => {
+    if (size === 'van') return 'van';
+    const knownCar = rec && rec.known && rec.model && !picked;
+    return (rec && rec.suv) || (size === 'large' && !knownCar) ? 'suv' : 'car';
+  };
+  const KIND = { regular: 'обикновени', runflat: 'Run on Flat', offroad: 'offroad' };
+  const VEHICLE = { car: 'лек автомобил', suv: 'SUV / джип' };
+  const tireLine = (size) => {
+    const get = (name) => ($(`input[name="${name}"]:checked`, tires) || {}).value;
+    const rim = get('rim'), kind = get('tireKind'), count = +get('tireCount');
+    const line = {
+      service: T.service, tires: true, demo: T.demo, rim, kind, count,
+      title: [T.service, `${count} бр.`, rim && inches(rim)].filter(Boolean).join(', '),
+      info: [`${count} бр.`, rim ? inches(rim) : 'размерът не е избран', KIND[kind]].join(', '),
+    };
+    if (!size) return { ...line, state: 'size' };
+    if (!rim) return { ...line, state: 'rim' };
+    const vehicle = vehicleFor(size);
+    const price = tirePrice(T, { vehicle, rim, kind, count });
+    return { ...line, vehicle, ...price, state: price ? 'ok' : 'ask' };
+  };
+  const tireWhy = (l) => [
+    l.kind === 'runflat' ? `Run on Flat ${inches(l.row)}` : `${VEHICLE[l.vehicle]} · ${inches(l.row)}`,
+    l.kind === 'offroad' && `offroad, +${Math.round((T.offroad - 1) * 100)}%`,
+    l.count > 1 ? `смяна на ${l.count} гуми по ${num(l.unit)} €` : 'смяна на 1 гума',
+  ].filter(Boolean);
+
+  // What a line says while it has no number: no car size yet, no rim size yet, after the inspection, not in the list.
+  const PENDING = { size: '—', rim: 'изберете размер', after: 'след оглед', ask: 'по запитване' };
+
   const update = () => {
     if (!picked) $$('input[name="size"]', wrap).forEach((r) => { r.checked = !!rec && r.value === rec.size; });
     const size = ($('input[name="size"]:checked', wrap) || {}).value;
     const services = $$('input[name="service"]:checked', form).map((i) => i.value);
+    const withTires = services.includes(T.service);
+    tires.hidden = tires.disabled = !withTires; // disabled: their answers stay out of the request
     const tier = (rec && rec.known && rec.tier) || 'std';
     const year = rec && rec.year;
     const k = ((P.tiers && P.tiers[tier]) || 1) * ageFactor(year);
-    cur = { demo: P.demo, lines: [], carNote: [size && P.sizes[size], tier !== 'std' && TIER_LABEL[tier], year && `${year} г.`].filter(Boolean).join(', ') };
-    if (!services.length) { box.hidden = true; return; }
-    box.hidden = false;
-    const list = $('[data-quote-lines]', box), price = $('[data-quote-price]', box);
-    const why = $('[data-quote-why]', box), note = $('[data-quote-note]', box);
-    let lo = 0, hi = 0, priced = 0, onSite = 0;
-    services.forEach((sv) => {
-      const t = P.services[sv];
-      if (!t) { cur.lines.push({ service: sv, range: '' }); onSite++; return; }
-      if (!size) { cur.lines.push({ service: sv, range: '' }); return; }
-      const a = round(t[size][0] * k), b = round(t[size][1] * k);
-      lo += a; hi += b; priced++;
-      cur.lines.push({ service: sv, range: eur(a, b) });
+    const lines = services.map((service) => {
+      if (service === T.service) return tireLine(size);
+      const t = P.services[service];
+      if (!t) return { service, state: 'after' };
+      if (!size) return { service, state: 'size', demo: P.demo };
+      return { service, state: 'ok', demo: P.demo, lo: round(t[size][0] * k), hi: round(t[size][1] * k) };
     });
-    list.innerHTML = services.length > 1
-      ? cur.lines.map((l) => `<li><span>${l.service}</span><b>${l.range || (P.services[l.service] ? '—' : 'след оглед')}</b></li>`).join('')
+    const ok = lines.filter((l) => l.state === 'ok');
+    const has = (state) => lines.some((l) => l.state === state);
+    ok.forEach((l) => { l.range = eur(l.lo, l.hi); });
+    cur = {
+      lines, demo: ok.some((l) => l.demo),
+      carNote: [size && P.sizes[size], tier !== 'std' && TIER_LABEL[tier], year && `${year} г.`].filter(Boolean).join(', '),
+    };
+    box.hidden = !services.length;
+    if (!services.length) return;
+
+    const demo = $('[data-quote-demo]', box);
+    demo.hidden = !lines.some((l) => l.demo);
+    demo.textContent = withTires && !T.demo
+      ? 'Цената за гуми е по ценоразписа на студиото. Останалите са примерни, за тест.'
+      : 'Примерни цени за тест. Не са цените на студиото.';
+    const several = services.length > 1;
+    $('[data-quote-lines]', box).innerHTML = several
+      ? lines.map((l) => `<li><span>${l.title || l.service}</span><b>${l.range || PENDING[l.state]}</b></li>`).join('')
       : '';
-    if (!size && services.some((sv) => P.services[sv])) {
-      price.textContent = 'Напишете колата или изберете размер';
-      why.textContent = ''; note.textContent = '';
-      return;
+
+    let head, why = [];
+    const notes = [];
+    if (has('size')) head = 'Напишете колата или изберете размер';
+    else if (ok.length) {
+      const sum = (key) => ok.reduce((n, l) => n + l[key], 0);
+      // several prices together: whole euros, rounded outwards
+      cur.total = ok.length > 1 ? eur(Math.floor(cents(sum('lo'))), Math.ceil(cents(sum('hi')))) : ok[0].range;
+      head = several ? `Общо ${cur.total}` : cur.total;
+      const wheels = ok.find((l) => l.tires);
+      const { valve, bag } = T.extras;
+      if (ok.some((l) => !l.tires)) {
+        why = [P.sizes[size]];
+        if (tier !== 'std') why.push(TIER_LABEL[tier]);
+        if (year) why.push(ageFactor(year) < 1 ? `${year} г., по-стара кола` : `${year} г.`);
+        notes.push('Окончателната цена казваме след оглед: зависи от състоянието на колата.');
+        if (wheels) notes.push(`Смяната е по ${num(wheels.unit)} € на гума, без самите гуми; горната граница е с тежестите за баланс. Отделно: вентил с датчик ${num(valve)} €, плик ${num(bag)} €.`);
+      } else {
+        why = tireWhy(wheels);
+        notes.push(`Цената е за смяната, без самите гуми: сваляне и качване, демонтаж, монтаж и баланс. Горната граница е с тежестите за баланс. Отделно: вентил с датчик ${num(valve)} €, плик за гуми ${num(bag)} €. При джанти без централен отвор балансът се плаща двойно.`);
+      }
+      if (has('after')) notes.push('Услугите „след оглед“ не са в сумата.');
+      if (has('rim')) notes.push('Сумата е без гумите: изберете размер на джантите.');
+      if (has('ask')) notes.push('Сумата е без гумите: тяхната цена ще ви кажем, когато се свържем с вас.');
+    } else if (has('rim')) head = 'Изберете размер на джантите';
+    else {
+      head = has('after') ? 'Цена след оглед' : 'Цена по запитване';
+      if (has('after')) notes.push(`За ${several ? 'тези услуги' : 'тази услуга'} казваме цена, след като видим колата.`);
+      else notes.push(lines[0].vehicle === 'van'
+        ? 'За ванове и бусове ще ви кажем цената, когато се свържем с вас.'
+        : 'Този размер не е в ценоразписа ни. Ще ви кажем цената, когато се свържем с вас.');
     }
-    if (!priced) {
-      price.textContent = 'Цена след оглед';
-      why.textContent = '';
-      note.textContent = 'За тази услуга казваме цена, след като видим колата.';
-      return;
-    }
-    cur.total = eur(lo, hi);
-    price.textContent = services.length > 1 ? `Общо ${cur.total}` : cur.total;
-    const reasons = [P.sizes[size]];
-    if (tier !== 'std') reasons.push(TIER_LABEL[tier]);
-    if (year) reasons.push(ageFactor(year) < 1 ? `${year} г., по-стара кола` : `${year} г.`);
-    why.textContent = `Според: ${reasons.join(' · ')}`;
-    note.textContent = `Окончателната цена казваме след оглед: зависи от състоянието на колата.${onSite ? ' Услугите „след оглед“ не са в сумата.' : ''}`;
+    $('[data-quote-price]', box).textContent = tight(head);
+    $('[data-quote-why]', box).textContent = why.length ? tight(`Според: ${why.join(' · ')}`) : '';
+    $('[data-quote-note]', box).textContent = tight(notes.join(' '));
   };
 
   const read = () => {
@@ -998,9 +1084,23 @@ function initQuote(form) {
   car.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   $('[data-car-go]', form).addEventListener('click', go);
   $('[data-services]', form).addEventListener('change', update);
+  tires.addEventListener('change', update);
   wrap.addEventListener('change', () => { picked = true; update(); });
   form.addEventListener('reset', () => { picked = false; setTimeout(read); });
   read();
+
+  // Computers: the form grows and shrinks with the answers, so the menu highlight below it is measured again.
+  if (!phone) {
+    let height = form.offsetHeight, settle;
+    new ResizeObserver(() => {
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        if (Math.abs(form.offsetHeight - height) < 40) return;
+        height = form.offsetHeight;
+        ScrollTrigger.refresh();
+      }, 300);
+    }).observe(form);
+  }
   return { current: () => cur };
 }
 

@@ -31,7 +31,7 @@
     "@context": "https://schema.org",
     "@type": "AutomotiveBusiness",
     "name": "DETAILING ROOM",
-    "description": "Детайлинг студио: полиране и корекция на лака, нано керамична защита, интериорен и екстериорен детайлинг.",
+    "description": "Детайлинг студио: полиране и корекция на лака, нано керамична защита, интериорен и екстериорен детайлинг, смяна на гуми.",
     "url": "https://detailingroomsofia.com/",
     "telephone": "+359894279998",
     "email": "detailingroom696@gmail.com",
@@ -321,6 +321,34 @@
               <a class="link-arrow" href="#zapazi" data-service="Интериорен детайлинг">Заяви оглед за тази услуга <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </div>
           </li>
+
+          <li class="svc__item" data-reveal>
+            <h3 class="svc__h">
+              <button class="svc__btn" type="button" aria-expanded="false" aria-controls="svc-5">
+                <span class="svc__name">Смяна на гуми</span>
+                <span class="svc__tag">Монтаж, демонтаж, баланс</span>
+                <svg class="svc__plus" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
+            </h3>
+            <div class="svc__panel" id="svc-5" role="region" hidden>
+              <div class="svc__grid">
+                <div>
+                  <h4>Какво включва</h4>
+                  <ul><li>Сваляне и качване на колелата</li><li>Демонтаж и монтаж на гумите</li><li>Баланс</li></ul>
+                </div>
+                <div>
+                  <h4>За кои коли</h4>
+                  <p>Леки коли, SUV и джипове с джанти от 13 до 25 цола. Сменяме и Run on Flat, и offroad гуми.</p>
+                </div>
+                <div>
+                  <h4>Колко струва</h4>
+                  <p>Зависи от размера на джантите и вида гуми. Изберете ги във формата и цената излиза веднага.</p>
+                </div>
+              </div>
+              <p class="svc__gloss"><b>Run on Flat</b> са гуми с подсилени стени, с които може да се кара още малко и след спукване. <b>Балансът</b> изравнява колелото с малки тежести, за да няма вибрации при каране.</p>
+              <a class="link-arrow" href="#zapazi" data-service="Смяна на гуми">Виж цената и заяви час <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </div>
+          </li>
         </ol>
 
         <p class="svc__extra" data-reveal>
@@ -507,12 +535,39 @@
               <label class="pill"><input type="checkbox" name="service" value="Керамична защита"><span>Керамична защита</span></label>
               <label class="pill"><input type="checkbox" name="service" value="Екстериорен детайлинг"><span>Екстериорен детайлинг</span></label>
               <label class="pill"><input type="checkbox" name="service" value="Интериорен детайлинг"><span>Интериорен детайлинг</span></label>
+              <label class="pill"><input type="checkbox" name="service" value="Смяна на гуми"><span>Смяна на гуми</span></label>
               <label class="pill"><input type="checkbox" name="service" value="Двигателно отделение"><span>Двигателно отделение</span></label>
               <label class="pill"><input type="checkbox" name="service" value="Фолиране"><span>Фолиране</span></label>
               <label class="pill"><input type="checkbox" name="service" value="Не съм сигурен, искам оглед"><span>Не съм сигурен, искам оглед</span></label>
             </div>
             <p class="field__err" id="e-service"></p>
           </div>
+          <fieldset class="tires field--wide" data-tires hidden disabled>
+            <legend class="sr-only">Смяна на гуми</legend>
+            <div class="field tires__rims">
+              <span class="field__label" id="l-rim">Размер на джантите в цолове <span class="opt">пише на гумата след&nbsp;R: 255/50&nbsp;R19 е 19&nbsp;цола</span></span>
+              <div class="pills" role="radiogroup" aria-labelledby="l-rim" data-rims></div>
+            </div>
+            <div class="tires__row">
+              <div class="field">
+                <span class="field__label" id="l-kind">Вид гуми</span>
+                <div class="pills" role="radiogroup" aria-labelledby="l-kind">
+                  <label class="pill"><input type="radio" name="tireKind" value="regular" checked><span>Обикновени</span></label>
+                  <label class="pill"><input type="radio" name="tireKind" value="runflat"><span>Run on Flat</span></label>
+                  <label class="pill"><input type="radio" name="tireKind" value="offroad"><span>Offroad</span></label>
+                </div>
+              </div>
+              <div class="field tires__count">
+                <span class="field__label" id="l-count">Брой гуми</span>
+                <div class="pills" role="radiogroup" aria-labelledby="l-count">
+                  <label class="pill"><input type="radio" name="tireCount" value="1"><span>1</span></label>
+                  <label class="pill"><input type="radio" name="tireCount" value="2"><span>2</span></label>
+                  <label class="pill"><input type="radio" name="tireCount" value="3"><span>3</span></label>
+                  <label class="pill"><input type="radio" name="tireCount" value="4" checked><span>4</span></label>
+                </div>
+              </div>
+            </div>
+          </fieldset>
           <div class="field--wide quote" data-quote hidden>
             <p class="quote__demo" data-quote-demo hidden>Примерни цени за тест. Не са цените на студиото.</p>
             <p class="quote__label">Ориентировъчна цена</p>

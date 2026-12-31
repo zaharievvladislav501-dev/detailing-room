@@ -1,6 +1,7 @@
 /* Car recognition for the price estimate.
-   recognize('Mercedes G 63 AMG 2019') → { make, model, size, tier, year, label }
+   recognize('Mercedes G 63 AMG 2019') → { make, model, size, tier, year, suv, label }
    size: small | mid | large | van      tier: std | premium | sport | luxury
+   suv: SUV, crossover or pickup (the tyre price list has its own prices for them)
    The list covers the makes and models common in Bulgaria; anything unknown
    still gets a sensible default and the visitor can correct the size.        */
 
@@ -108,6 +109,57 @@ const DB = [
   ['MG', ['mg'], 'std', { small: 'MG3:3|mg3', mid: 'MG4:4|mg4, MG5:5|mg5, ZS:zs', large: 'HS:hs, Marvel R:marvel' }],
   ['BYD', ['byd'], 'std', { small: 'Dolphin:dolphin', mid: 'Atto 3:atto 3, Seal:seal', large: 'Tang:tang, Han:han, Seal U:seal u' }],
 ];
+
+// SUVs, crossovers and pickups, whatever their size above: a Qashqai is mid-size, yet its
+// tyres go by the SUV list; an S-Class is large, yet it is a car. '*' = every model of the make.
+const SUV = {
+  BMW: 'X1, X2, X3, X4, X5, X6, X7, XM, iX, iX3',
+  'Mercedes-Benz': 'GLA, GLB, GLC, GLE, GLS, GLK, ML, GL, G-Class, EQC, X-Class',
+  Audi: 'Q2, Q3, Q4, Q5, Q7, Q8, SQ5, SQ7, SQ8, RS Q8, e-tron',
+  Volkswagen: 'T-Roc, Taigo, T-Cross, Tiguan, Touareg, Atlas, ID.4, ID.5, Amarok',
+  Porsche: 'Cayenne, Macan',
+  Skoda: 'Kamiq, Yeti, Karoq, Kodiaq, Enyaq',
+  Seat: 'Arona, Ateca, Tarraco',
+  Cupra: 'Formentor, Ateca, Tavascan',
+  Opel: 'Crossland, Mokka, Grandland, Antara, Frontera',
+  Ford: 'Puma, EcoSport, Kuga, Edge, Explorer, Ranger, Mustang Mach-E, F-150, Bronco',
+  Renault: 'Captur, Arkana, Austral, Koleos',
+  Dacia: 'Duster, Bigster',
+  Peugeot: '2008, 3008, 5008',
+  Citroen: 'C5 Aircross',
+  Fiat: '500X',
+  'Alfa Romeo': 'Stelvio, Tonale',
+  Toyota: 'C-HR, RAV4, Land Cruiser, Highlander, Hilux, bZ4X',
+  Lexus: 'UX, NX, RX, LX, GX, RZ',
+  Honda: 'HR-V, CR-V, ZR-V',
+  Mazda: 'CX-3, CX-30, CX-5, CX-60, CX-7, CX-9',
+  Nissan: 'Juke, Qashqai, X-Trail, Murano, Navara, Pathfinder, Patrol',
+  Mitsubishi: 'ASX, Eclipse Cross, Outlander, Pajero, L200',
+  Subaru: 'XV, Forester, Outback',
+  Suzuki: 'Jimny, SX4, Vitara, S-Cross',
+  Hyundai: 'Kona, Tucson, Santa Fe, Ioniq 5, ix35',
+  Kia: 'Stonic, Niro, EV6, Sportage, Sorento, EV9',
+  Volvo: 'XC40, EX30, XC60, XC70, XC90, EX90',
+  'Land Rover': '*',
+  Jaguar: 'E-Pace, F-Pace, I-Pace',
+  Mini: 'Countryman',
+  Tesla: 'Model X, Model Y, Cybertruck',
+  Jeep: '*',
+  Dodge: 'Durango, Ram',
+  Chevrolet: 'Captiva, Tahoe, Silverado',
+  Cadillac: 'Escalade, XT5',
+  Infiniti: 'QX50, QX70, QX80',
+  Maserati: 'Levante, Grecale',
+  Bentley: 'Bentayga',
+  'Rolls-Royce': 'Cullinan',
+  Ferrari: 'Purosangue',
+  Lamborghini: 'Urus',
+  'Aston Martin': 'DBX',
+  Smart: '#1',
+  MG: 'ZS, HS, Marvel R',
+  BYD: 'Atto 3, Tang, Seal U',
+};
+const isSuv = (make, model) => !!SUV[make] && (SUV[make] === '*' || SUV[make].split(', ').includes(model));
 
 // Chassis codes say the model and roughly the year: older paint, lower estimate.
 const CODES = {
@@ -221,7 +273,7 @@ export function recognize(input) {
   if (best && year && best.name === String(year) && (raw.match(/\b(19[5-9]\d|20[0-4]\d)\b/g) || []).length < 2) year = null;
   // "джип", "SUV": a big car even when the model is not in the list
   const bigWord = /(^| )(jeep|dzhip|dzhipka|suv|offroad)( |$)/.test(t);
-  if (!best && !make) return { known: false, year, size: bigWord ? 'large' : null };
+  if (!best && !make) return { known: false, year, size: bigWord ? 'large' : null, suv: bigWord };
 
   const base = best || { make, tier: makeOf ? makeOf.tier : 'std', size: bigWord ? 'large' : null, name: '' };
   let tier = base.tier;
@@ -229,6 +281,8 @@ export function recognize(input) {
   if (LUXURY.some((r) => r.test(t) || r.test(` ${base.name.toLowerCase().replace(/-/g, ' ')} `)) && TIER_RANK.luxury > TIER_RANK[tier]) tier = 'luxury';
   return {
     known: true, make: base.make, model: base.name, size: base.size, tier, year,
+    // "Mercedes-Maybach GLS 600" reads as the Maybach model, but it is an SUV
+    suv: isSuv(base.make, base.name) || (!base.name && bigWord) || (base.name === 'Maybach' && / gls /.test(t)),
     label: [base.make, base.name].filter(Boolean).join(' '),
   };
 }
