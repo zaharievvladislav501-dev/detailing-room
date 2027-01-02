@@ -1,0 +1,31 @@
+<template>
+  <style>
+    @font-face { font-family: "Marker"; src: url("assets/fonts/permanent-marker-latin-400-normal.ttf"); }
+    @font-face { font-family: "MontBlack"; src: url("assets/fonts/montserrat-latin-900-normal.ttf"); }
+    @font-face { font-family: "AntonX"; src: url("assets/fonts/anton-latin-400-normal.ttf"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #t-wrap { position: absolute; left: 120px; right: 120px; top: 330px; text-align: center; }
+    #t-ep { font-family: "MontBlack", sans-serif; font-size: 30px; letter-spacing: 0.4em; color: #fff;
+            -webkit-text-stroke: 4px #000; paint-order: stroke fill; }
+    #t-a { font-family: "Marker", sans-serif; font-size: 86px; color: #fff; line-height: 1; margin-top: 18px;
+           -webkit-text-stroke: 8px #000; paint-order: stroke fill; transform: rotate(-3deg); }
+    #t-b { font-family: "Marker", sans-serif; font-size: 112px; color: #e8141b; line-height: 0.95; margin-top: 6px;
+           -webkit-text-stroke: 9px #000; paint-order: stroke fill; transform: rotate(-3deg);
+           text-shadow: 0 0 40px rgba(255,0,0,0.45); }
+  </style>
+  <div id="root" data-composition-id="title" data-width="1080" data-height="1920">
+    <div id="t-wrap">
+      <div id="t-ep">EPISODE 1</div>
+      <div id="t-a">IN THIS TOWN:</div>
+      <div id="t-b">THE CITY<br/>FORGOT HIM</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#t-ep", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 0.0);
+    tl.fromTo("#t-a", { opacity: 1, scale: 1.0 }, { opacity: 1, scale: 1.02, duration: 2.0, ease: "none" }, 0.0);
+    tl.fromTo("#t-b", { opacity: 0, scale: 1.25, rotation: -3 }, { opacity: 1, scale: 1, rotation: -3, duration: 0.22, ease: "power4.out" }, 0.18);
+    tl.fromTo("#t-wrap", { opacity: 1 }, { opacity: 0, duration: 0.25, ease: "power1.in" }, 2.3);
+    window.__timelines["title"] = tl;
+  </script>
+</template>

@@ -1,0 +1,11 @@
+import sys, os, math; sys.path.insert(0, os.path.dirname(__file__))
+from lib import *
+s = reset((1280, 720))
+world_color((0.55, 0.6, 0.7), 0.6)
+plane('floor', 80, 80, (0, 0, 0), mat('floor', (0.6, 0.6, 0.62), rough=0.8), rot=(0, 0, 0))
+mc = make_mc(); mc.root.location = (-3.2, 0, 0); mc.root.rotation_euler = (0, 0, math.radians(-20))
+b = make_mc('MCB'); b.root.location = (0, 0, 0); b.root.rotation_euler = (0, 0, math.radians(180))
+bf = make_bf(); bf.root.location = (3.4, 0, 0); bf.root.rotation_euler = (0, 0, math.radians(15))
+sun(3.0, (55, 0, 25)); area('key', (-6, -12, 10), (0, 0, 3), 2000, size=8)
+camera('Cam', 50, (0, -17, 4.2), (0, 0, 3.4))
+still(os.path.join(os.path.dirname(__file__), 'test_close.png'))

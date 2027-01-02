@@ -1,0 +1,17 @@
+01	mc	am_michael	0.95	Yo, bro!
+02	bf	am_puck	1.1	What's up?
+03	mc	am_michael	0.95	Are we still going tonight?
+04	bf	am_puck	1.05	Going where?
+05	mc	am_michael	0.95	Hey, Sarah.
+06	sarah	af_heart	1.0	Sorry... do I know you?
+07	mc	am_michael	0.9	What the hell...?
+08	kid	am_echo	0.95	You're him, right?
+09	mc	am_michael	0.95	Who?
+10	kid	am_echo	0.92	The guy nobody remembers.
+11	mc	am_michael	0.95	What are you talking about?
+12	kid	am_echo	0.9	My brother disappeared yesterday. At eight twenty-four.
+13	unk	am_onyx	0.88	Listen carefully. Don't go home tonight.
+14	mc	am_michael	0.95	Who is this?
+15	unk	am_onyx	0.85	I'm the reason you still exist.
+16	mc	am_michael	0.92	Who the hell are you?
+17	dbl	am_michael	0.82	I'm you.
